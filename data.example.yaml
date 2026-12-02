@@ -1,0 +1,6 @@
+# Сохраните как dataset/data.yaml и укажите классы в порядке их ID.
+train: images/train
+val: images/val
+
+names:
+  0: class_0
