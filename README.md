@@ -1,6 +1,6 @@
 # Плодомер
 
-Веб-приложение находит и считает фрукты на фотографии. **YOLO26s** обрабатывает снимок на сервере, браузер показывает рамки и результат. Сдаваемая версия зафиксирована тегом **`v0.3.0-submission`**. [Снимок репозитория по тегу](https://github.com/GurievaAnna/hackathon-atom-ai/tree/v0.3.0-submission) · [Презентация для защиты](docs/defense.pptx) · [Пример результата](docs/banana-result.json) · [Метрики финальной модели](reports/fruits-v3-8s/test.json)
+Веб-приложение находит и считает фрукты на фотографии. **YOLO26s** обрабатывает снимок на сервере, браузер показывает рамки и результат. Сдаваемая версия зафиксирована тегом **`v0.3.2-submission`**. [Снимок репозитория по тегу](https://github.com/GurievaAnna/hackathon-atom-ai/tree/v0.3.2-submission) · [Презентация для защиты](docs/defense.pptx) · [Пример результата](docs/banana-result.json) · [Метрики финальной модели](reports/fruits-v3-8s/test.json)
 
 ## 1. Идея и пользователь
 
@@ -11,15 +11,15 @@
 **Linux-сервер.** Нужны Bash, curl, tar, flock и доступ к Docker Engine. Контейнер использует Debian Bookworm, Python 3.12, CPU-сборку PyTorch 2.11.0, torchvision 0.26.0, Ultralytics 8.4.0, Flask 3.1.3 и Waitress 3.0.2. Установщик скачивает исходники и обученные веса тега, сверяет SHA-256 и запускает приложение. [Dockerfile](Dockerfile) · [Зависимости приложения](requirements.txt)
 
 ```bash
-curl -fsSLo deploy.sh https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.3.0-submission/deploy.sh && bash deploy.sh
+curl -fsSLo deploy.sh https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.3.2-submission/deploy.sh && bash deploy.sh
 ```
 
-Откройте `http://IP_СЕРВЕРА:8000`. Для другого порта выполните `PLODOMER_PORT=8080 bash deploy.sh`. Чтобы заменить веса, выполните `bash deploy.sh weights /путь/best.pt /путь/detector.json`. Установщик проверяет SHA-256 и восемь классов, затем перезапускает контейнер. Вернуть модель для сдачи можно командой `bash deploy.sh weights v0.3.0-submission`. История хранится в томе `plodomer-scenes`.
+Откройте `http://IP_СЕРВЕРА:8000`. Для другого порта выполните `PLODOMER_PORT=8080 bash deploy.sh`. Чтобы заменить веса, выполните `bash deploy.sh weights /путь/best.pt /путь/detector.json`. Установщик проверяет SHA-256 и восемь классов, затем перезапускает контейнер. Вернуть модель для сдачи можно командой `bash deploy.sh weights v0.3.2-submission`. История хранится в томе `plodomer-scenes`.
 
 **Windows, PowerShell.** На компьютере команды проверены Python 3.14.4 x64, PyTorch 2.15.0+cpu и torchvision 0.29.2+cpu. Установите Git и Python, выполните команды ниже и откройте `http://127.0.0.1:8000`. Последующие команды с `python` предполагают активированное окружение проекта. В PowerShell вместо активации можно указывать `.\.venv\Scripts\python.exe`.
 
 ```powershell
-git clone --branch v0.3.0-submission --depth 1 https://github.com/GurievaAnna/hackathon-atom-ai.git plodomer
+git clone --branch v0.3.2-submission --depth 1 https://github.com/GurievaAnna/hackathon-atom-ai.git plodomer
 cd plodomer
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu

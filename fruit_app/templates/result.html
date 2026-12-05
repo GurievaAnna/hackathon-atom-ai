@@ -30,7 +30,7 @@
     </div>
   </section>
   <aside class="panel side"><h2>Количество</h2>
-    <dl>{% for name, count in scene.counts.items() %}<div><dt>{{ russian[name] }}{% if name.startswith('sliced ') %} <small>куски</small>{% endif %}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
+    <dl>{% for name, count in scene.counts.items() %}<div><dt>{{ russian[name] }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
     <section class="portion" aria-labelledby="nutrition-title">
       <h2 id="nutrition-title">КБЖУ на всё фото</h2>
       <p class="energy"><strong>{{ bounds(scene.nutrition.energy_kcal) }} ккал</strong></p>
