@@ -1,0 +1,51 @@
+name: Docker deployment
+on:
+  push:
+    paths:
+      - deploy.sh
+      - Dockerfile
+      - .dockerignore
+      - scripts/deploy_model.py
+      - weights/best.pt
+      - detector.json
+      - .github/workflows/deployment.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install using the checkout
+        run: |
+          set +e
+          PLODOMER_SOURCE="$PWD" bash deploy.sh 2>&1 | tee "$RUNNER_TEMP/install.log"
+          status=${PIPESTATUS[0]}
+          if (( status != 0 )); then
+            { grep -Ei 'error|failed|denied|not found|no such|unhealthy|traceback' "$RUNNER_TEMP/install.log" | tail -10; tail -20 "$RUNNER_TEMP/install.log"; } |
+              sed -E 's#https?://[^ ]+#<download>#g' |
+              while IFS= read -r line; do printf '::error title=Install::%s\n' "$line"; done
+          fi
+          exit "$status"
+      - name: Recognize a photo and verify automatic history
+        run: |
+          curl -fsS -c /tmp/fruit-cookies -F photo=@docs/banana.jpg http://localhost:8000/detect -o /dev/null
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export > /tmp/fruit-history.json
+          python -c "import json; r, = json.load(open('/tmp/fruit-history.json')); assert r['model']['mode'] == 'fruit-8' and len(r['counts']) == 8 and r['saved_at'] and 'nutrition' in r"
+      - name: Replace weights and preserve the scene
+        run: |
+          bash deploy.sh weights "$PWD/weights/best.pt" "$PWD/detector.json"
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
+          printf 'bad weights' > /tmp/bad.pt
+          if bash deploy.sh weights /tmp/bad.pt "$PWD/detector.json"; then exit 1; fi
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
+      - name: Report application errors
+        if: failure()
+        run: |
+          if docker container inspect plodomer >/dev/null 2>&1; then
+            docker logs --tail 55 plodomer 2>&1 | tee "$RUNNER_TEMP/plodomer.log"
+            tail -15 "$RUNNER_TEMP/plodomer.log" |
+              while IFS= read -r line; do printf '::error title=Application::%s\n' "$line"; done
+          fi
