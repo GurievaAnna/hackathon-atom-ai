@@ -106,10 +106,12 @@ else
 fi
 
 # Проверяем файл и его восемь классов до переключения работающего сайта.
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$stage:/candidate" \
-    "$image" python scripts/deploy_model.py /candidate "${verify[@]}"
 chmod 755 "$stage" "$stage/weights"
-chmod 644 "$stage/detector.json" "$stage/weights/best.pt"
+chmod 644 "$stage/source.json" "$stage/weights/best.pt"
+docker run --rm --network none -v "$stage:/candidate:ro" \
+    "$image" python scripts/deploy_model.py /candidate "${verify[@]}" > "$stage/detector.json"
+rm -- "$stage/source.json"
+chmod 644 "$stage/detector.json"
 digest=$(sha256sum "$stage/detector.json")
 slot="versions/${digest%% *}"
 if [[ ! -d $models/$slot ]]; then mv -- "$stage" "$models/$slot"; fi
