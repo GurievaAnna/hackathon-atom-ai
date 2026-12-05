@@ -3,6 +3,7 @@
   "size": 512,
   "confidence": 0.2,
   "iou": 0.7,
+  "duplicate_iou": 0.85,
   "max_det": 300,
   "device": "cpu",
   "sha256": "c5f53b4acba891ddc7134ad8f1884cbfd940601abcf7646bad2f5f796fad25df"

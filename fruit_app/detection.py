@@ -23,6 +23,7 @@ RUSSIAN = dict(zip(VISIBLE, (
 )))
 DEMO_CLASSES = ("apple", "banana", "orange")
 SUFFIXES = {".jpg", ".jpeg", ".png"}
+DEFAULT_DUPLICATE_IOU = 0.85
 
 
 class InvalidPhoto(ValueError):
@@ -61,6 +62,7 @@ class Config:
     max_det: int
     device: str
     sha256: str | None = None
+    duplicate_iou: float = DEFAULT_DUPLICATE_IOU
 
     @classmethod
     def read(cls, path, demo=False):
@@ -68,7 +70,7 @@ class Config:
         values = json.loads(path.read_text(encoding="utf-8"))
         values["weights"] = (path.parent / values["weights"]).resolve()
         conf = cls(**values)
-        if not (0 < conf.confidence <= 1 and 0 < conf.iou <= 1 and
+        if not (0 < conf.confidence <= 1 and 0 < conf.iou <= 1 and 0 < conf.duplicate_iou <= 1 and
                 conf.size > 0 and conf.size % 32 == 0 and conf.max_det > 0):
             raise ValueError("Проверьте размер входа, пороги и max_det в конфигурации.")
         return replace(conf, weights=ROOT / "yolo26n.pt", sha256=None) if demo else conf
@@ -141,7 +143,24 @@ class Detector:
                    min(image.width, x2 * scale_x), min(image.height, y2 * scale_y)]
             if box[2] > box[0] and box[3] > box[1]:
                 objects.append({"class": name, "confidence": score, "bbox": box})
-        return objects
+        return suppress_duplicates(objects, cfg.duplicate_iou)
+
+
+def iou(a, b):
+    width = min(a[2], b[2]) - max(a[0], b[0])
+    height = min(a[3], b[3]) - max(a[1], b[1])
+    if width <= 0 or height <= 0:
+        return 0.
+    overlap = width * height
+    return overlap / ((a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - overlap)
+
+
+def suppress_duplicates(objects, threshold):
+    kept = []
+    for obj in sorted(objects, key=lambda item: item["confidence"], reverse=True):
+        if all(iou(obj["bbox"], other["bbox"]) < threshold for other in kept):
+            kept.append(obj)
+    return kept
 
 
 def selection(objects, allowed=VISIBLE):

@@ -8,8 +8,9 @@ from uuid import uuid4
 
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
-from .detection import (DEMO_CLASSES, ROOT, RUSSIAN, VISIBLE, Config, Detector, InvalidPhoto,
-                        ModelError, decode_photo, preview_bytes, selection)
+from .detection import (DEFAULT_DUPLICATE_IOU, DEMO_CLASSES, ROOT, RUSSIAN, VISIBLE, Config,
+                        Detector, InvalidPhoto, ModelError, decode_photo, preview_bytes,
+                        selection, suppress_duplicates)
 from .nutrition import estimate_nutrition
 
 
@@ -75,6 +76,12 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
 
     def export_record(row):
         result = json.loads(row["result"])
+        if "duplicate_iou" not in result["model"]:
+            # Применяем правило к прежним рамкам без повторного запуска модели.
+            filtered = suppress_duplicates(result["objects"], DEFAULT_DUPLICATE_IOU)
+            result["objects"], result["counts"] = selection(filtered, result["counts"])
+            result["model"]["duplicate_iou"] = DEFAULT_DUPLICATE_IOU
+            result["nutrition"] = estimate_nutrition(result["counts"])
         if "nutrition" not in result:
             result["nutrition"] = estimate_nutrition(result["counts"])
         return {"id": row["id"], "filename": row["filename"], "created_at": row["created_at"],

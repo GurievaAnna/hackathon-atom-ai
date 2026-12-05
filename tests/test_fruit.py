@@ -13,7 +13,8 @@ from PIL import Image
 import yaml
 
 from fruit_app.dataset import BACKGROUND_CITRUS, annotations, audit
-from fruit_app.detection import CLASSES, OFFICIAL, ROOT, VISIBLE, Config, Detector, ModelError
+from fruit_app.detection import (CLASSES, DEFAULT_DUPLICATE_IOU, OFFICIAL, ROOT, VISIBLE,
+                                Config, Detector, ModelError, iou, suppress_duplicates)
 from fruit_app.metrics import evaluate
 from fruit_app.tools import run_folder
 from fruit_app.web import create_app
@@ -36,7 +37,7 @@ def photo(fmt="PNG", orientation=None):
 
 class FixtureDetector:
     demo = False
-    metadata = {"mode": "fixture"}
+    metadata = {"mode": "fixture", "duplicate_iou": DEFAULT_DUPLICATE_IOU}
     config = Config(ROOT / "unused.pt", 640, .25, .7, 300, "cpu")
 
     def __init__(self):
@@ -219,8 +220,35 @@ class AppTests(unittest.TestCase):
         detector._model.predict.side_effect = fake_predict
         self.assertEqual(detector.predict(image)[0]["bbox"], [700.25, 0, 2801, 1503])
 
+    def test_old_scene_removes_duplicate_before_counts_and_nutrition(self):
+        strong = object_at("orange", .52, (270, 310, 401, 440))
+        repeat = object_at("orange", .24, (272, 309, 400, 440))
+        self.detector.objects = [repeat, strong]
+        scene = self.upload()
+        with closing(sqlite3.connect(self.db)) as db:
+            row = json.loads(db.execute("SELECT result FROM scenes").fetchone()[0])
+            del row["model"]["duplicate_iou"]
+            db.execute("UPDATE scenes SET result=?", (json.dumps(row),))
+            db.commit()
+        record = self.client.get(scene + "/export").json
+        self.assertEqual(record["objects"], [strong])
+        self.assertEqual(record["counts"]["orange"], 1)
+        self.assertEqual(record["nutrition"]["energy_kcal"], [45, 86])
+        self.assertEqual(self.client.get("/export").json, [record])
+        self.assertEqual(self.client.get(scene).get_data(as_text=True).count('class="box color-'), 1)
+        self.assertEqual(self.detector.calls, 1)
+
 
 class MetricTests(unittest.TestCase):
+    def test_duplicate_geometry_keeps_distinct_neighbors_and_best_class(self):
+        strong = object_at("orange", .8, (0, 0, 100, 100))
+        repeat = object_at("orange", .6, (1, 0, 101, 100))
+        other_guess = object_at("apple", .35, (0, 0, 100, 100))
+        neighbor = object_at("orange", .5, (20, 0, 120, 100))
+        self.assertGreater(iou(strong["bbox"], repeat["bbox"]), .95)
+        self.assertEqual(suppress_duplicates([repeat, other_guess, neighbor, strong], DEFAULT_DUPLICATE_IOU),
+                         [strong, neighbor])
+
     def test_duplicates_citrus_and_negative_frame(self):
         frames = [([object_at("orange")], [object_at("orange"), object_at("orange", .8)]),
                   ([object_at("lemon")], [object_at("orange", .7)]), ([], [])]
