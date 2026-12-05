@@ -1,6 +1,6 @@
 # Плодомер
 
-Веб-приложение находит и считает фрукты на фотографии. **YOLO26s** обрабатывает снимок на сервере, браузер показывает рамки и результат. Сдаваемая версия зафиксирована тегом **`v0.3.1-submission`**. [Снимок репозитория по тегу](https://github.com/GurievaAnna/hackathon-atom-ai/tree/v0.3.1-submission) · [Презентация для защиты](docs/defense.pptx) · [Пример результата](docs/banana-result.json) · [Метрики финальной модели](reports/fruits-v3-8s/test.json)
+Веб-приложение находит и считает фрукты на фотографии. **YOLO26s** обрабатывает снимок на сервере, браузер показывает рамки и результат. Сдаваемая версия зафиксирована тегом **`v0.3.0-submission`**. [Снимок репозитория по тегу](https://github.com/GurievaAnna/hackathon-atom-ai/tree/v0.3.0-submission) · [Презентация для защиты](docs/defense.pptx) · [Пример результата](docs/banana-result.json) · [Метрики финальной модели](reports/fruits-v3-8s/test.json)
 
 ## 1. Идея и пользователь
 
@@ -11,15 +11,15 @@
 **Linux-сервер.** Нужны Bash, curl, tar, flock и доступ к Docker Engine. Контейнер использует Debian Bookworm, Python 3.12, CPU-сборку PyTorch 2.11.0, torchvision 0.26.0, Ultralytics 8.4.0, Flask 3.1.3 и Waitress 3.0.2. Установщик скачивает исходники и обученные веса тега, сверяет SHA-256 и запускает приложение. [Dockerfile](Dockerfile) · [Зависимости приложения](requirements.txt)
 
 ```bash
-curl -fsSLo deploy.sh https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.3.1-submission/deploy.sh && bash deploy.sh
+curl -fsSLo deploy.sh https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.3.0-submission/deploy.sh && bash deploy.sh
 ```
 
-Откройте `http://IP_СЕРВЕРА:8000`. Для другого порта выполните `PLODOMER_PORT=8080 bash deploy.sh`. Чтобы заменить веса, выполните `bash deploy.sh weights /путь/best.pt /путь/detector.json`. Установщик проверяет SHA-256 и восемь классов, затем перезапускает контейнер. Вернуть модель для сдачи можно командой `bash deploy.sh weights v0.3.1-submission`. История хранится в томе `plodomer-scenes`.
+Откройте `http://IP_СЕРВЕРА:8000`. Для другого порта выполните `PLODOMER_PORT=8080 bash deploy.sh`. Чтобы заменить веса, выполните `bash deploy.sh weights /путь/best.pt /путь/detector.json`. Установщик проверяет SHA-256 и восемь классов, затем перезапускает контейнер. Вернуть модель для сдачи можно командой `bash deploy.sh weights v0.3.0-submission`. История хранится в томе `plodomer-scenes`.
 
 **Windows, PowerShell.** На компьютере команды проверены Python 3.14.4 x64, PyTorch 2.15.0+cpu и torchvision 0.29.2+cpu. Установите Git и Python, выполните команды ниже и откройте `http://127.0.0.1:8000`. Последующие команды с `python` предполагают активированное окружение проекта. В PowerShell вместо активации можно указывать `.\.venv\Scripts\python.exe`.
 
 ```powershell
-git clone --branch v0.3.1-submission --depth 1 https://github.com/GurievaAnna/hackathon-atom-ai.git plodomer
+git clone --branch v0.3.0-submission --depth 1 https://github.com/GurievaAnna/hackathon-atom-ai.git plodomer
 cd plodomer
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
@@ -36,7 +36,6 @@ python -m venv .venv
 | [detector.json](detector.json), [weights/best.pt](weights/best.pt) | Рабочие настройки сервера и пакетного прогона, контрольная сумма и финальные веса. |
 | `instance/scenes.sqlite3` | SQLite создаётся при запуске. Хранит фото, время, объекты, счётчики и настройки для каждой браузерной истории. |
 | [scripts](scripts), [data.example.yaml](data.example.yaml) | Подготовка экспорта, обучение, выбор параметров и порядок классов. |
-| [exports](exports) | Отдельный ZIP разметки Roboflow. Фотографии находятся на Диске команды. |
 | [tools.py](fruit_app/tools.py), [dataset.py](fruit_app/dataset.py), [metrics.py](fruit_app/metrics.py) | Командная строка для пакетного прогона, чтение разметки, аудит и оценка. |
 | [tests](tests), [reports](reports/fruits-v3-8s), [docs](docs) | Автоматические тесты, журналы и результаты, примеры и презентация. |
 
@@ -56,21 +55,7 @@ python -m venv .venv
 
 Каждая строка метки YOLO задаёт `class_id x_center y_center width height`, координаты нормированы к размерам фото. Классы 0–3 — целые яблоко, банан, груша, апельсин. Классы 4–7 — очищенные или нарезанные апельсин, банан, яблоко, груша. Лимоны и мандарины служат фоном. Их исходные рамки сохранены для диагностики ошибок. Все 17 собственных фото, вошедших в обучение после разделения серий, фоновые. [Схема классов](data.example.yaml)
 
-**Фотографии и разметка скачиваются отдельно.** На Яндекс Диске нажмите **Скачать** для всей папки «Фотографии для датасета» и сохраните её как `photos.zip`. Архив разметки (261 КиБ) входит в репозиторий. В нём `data.yaml`, описание источника и 849 файлов YOLO: 570 для train, 102 для valid и 177 для test. SHA-256 архива — `ba288b56c4de2b2e8ad735604be33f02e0ef70c86592a9b1274d75fc1c5e9085`. [Скачать фотографии с Яндекс Диска](https://disk.yandex.ru/d/Ua3zyrSSZ9-blw) · [Скачать ZIP только с разметкой](https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.3.1-submission/exports/fruits-v3-annotations.zip)
-
-Собрать каталоги из двух архивов на Linux можно из корня репозитория:
-
-```bash
-raw='datasets/Fruits detectiion.v3i.yolo26'
-python -m zipfile -e photos.zip datasets/yadisk
-python -m zipfile -e exports/fruits-v3-annotations.zip "$raw"
-for split in train valid test; do
-  mkdir -p "$raw/$split/images"
-  find datasets/yadisk -type f -path "*/$split/*.jpg" -exec cp -t "$raw/$split/images" -- {} +
-done
-```
-
-Для точного повторения теста на 177 фото добавьте в `test/images` кадр `PXL_20250711_170401111_jpg.rf.891a1c996a3617f28c4566174fb19bbc.jpg` из исходного экспорта Roboflow. На Диске есть остальные 176 тестовых кадров, включая все 14 кадров собственной проверки. Полную исходную структуру также можно получить через **Versions → 3 → Download Dataset / Export Dataset → YOLO26 → ZIP** в проекте Roboflow. Затем выполните команду ниже один раз для новой выходной папки. Она создаёт `split.csv`, восьмиклассовые метки и `reference-labels` для оценки. Установщику сайта нужны только веса из тега. [Исходный экспорт v3](https://app.roboflow.com/s-workspace-lc3ry/fruits-detectiion/3)
+**Как получить данные.** Для просмотра снимков откройте ссылку на Яндекс Диск выше, выберите нужную группу и нажмите **Скачать**. Для обучения и оценки откройте версию 3 проекта Roboflow, выберите **Download Dataset / Export Dataset → YOLO26 → ZIP** и распакуйте архив в `datasets/Fruits detectiion.v3i.yolo26`. В этом каталоге должны лежать `data.yaml` и папки `train`, `valid`, `test`, каждая с `images` и `labels`. Скрипт создаёт новую выходную папку, включая `split.csv`, восемь классов для обучения и `reference-labels` для оценки. Установщику сайта нужны только веса из тега. [Размеченный экспорт](https://app.roboflow.com/s-workspace-lc3ry/fruits-detectiion/3)
 
 ```bash
 python scripts/prepare_fruits.py "datasets/Fruits detectiion.v3i.yolo26" datasets/fruits-v3-8 --max-side 640
