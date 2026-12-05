@@ -17,9 +17,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install using the checkout
-        run: PLODOMER_SOURCE="$PWD" bash deploy.sh
+        run: |
+          set +e
+          PLODOMER_SOURCE="$PWD" bash deploy.sh 2>&1 | tee "$RUNNER_TEMP/install.log"
+          status=${PIPESTATUS[0]}
+          if (( status != 0 )); then
+            { grep -Ei 'error|failed|denied|not found|no such|unhealthy|traceback' "$RUNNER_TEMP/install.log" | tail -10; tail -20 "$RUNNER_TEMP/install.log"; } |
+              sed -E 's#https?://[^ ]+#<download>#g' |
+              while IFS= read -r line; do printf '::error title=Install::%s\n' "$line"; done
+          fi
+          exit "$status"
       - name: Recognize a photo and verify automatic history
         run: |
           curl -fsS -c /tmp/fruit-cookies -F photo=@docs/banana.jpg http://localhost:8000/detect -o /dev/null
