@@ -5,7 +5,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 fruit \
-    && install -d -o fruit -g fruit /app/instance
+    && install -d -o fruit -g fruit /app/instance /app/runs
 COPY requirements.txt .
 RUN python -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu \
     && python -m pip install -r requirements.txt
