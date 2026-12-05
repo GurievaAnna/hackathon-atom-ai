@@ -10,7 +10,7 @@ from flask import Flask, Response, abort, g, redirect, render_template, request,
 
 from .detection import (DEMO_CLASSES, ROOT, RUSSIAN, VISIBLE, Config, Detector, InvalidPhoto,
                         ModelError, decode_photo, preview_bytes, selection)
-from .nutrition import portion_choices
+from .nutrition import estimate_nutrition
 
 
 def create_app(detector=None, database=None, *, demo=False, secure_cookie=False):
@@ -74,9 +74,12 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
         return row
 
     def export_record(row):
+        result = json.loads(row["result"])
+        if "nutrition" not in result:
+            result["nutrition"] = estimate_nutrition(result["counts"])
         return {"id": row["id"], "filename": row["filename"], "created_at": row["created_at"],
                 "saved_at": row["saved_at"], "image_url": url_for("photo", scene_id=row["id"]),
-                **json.loads(row["result"])}
+                **result}
 
     @app.get("/")
     def index():
@@ -101,7 +104,7 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
         classes = DEMO_CLASSES if detector.demo else VISIBLE
         objects, counts = selection(raw, classes)
         result = {"width": image.width, "height": image.height, "objects": objects,
-                  "counts": counts, "model": detector.metadata}
+                  "counts": counts, "model": detector.metadata, "nutrition": estimate_nutrition(counts)}
         scene_id = uuid4().hex
         filename = upload.filename.replace(chr(92), "/").rsplit("/", 1)[-1][:255]
         preview = preview_bytes(image)
@@ -116,7 +119,7 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
     @app.get("/scenes/<scene_id>")
     def scene(scene_id):
         record = export_record(scene_row(scene_id, "id,filename,created_at,saved_at,result"))
-        return render_template("result.html", scene=record, foods=portion_choices(record["counts"]))
+        return render_template("result.html", scene=record)
 
     @app.get("/scenes/<scene_id>/photo")
     def photo(scene_id):

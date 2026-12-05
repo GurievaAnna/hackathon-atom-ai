@@ -1,8 +1,10 @@
 import io
 import json
 import shutil
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from PIL import Image
@@ -97,6 +99,26 @@ class AppTests(unittest.TestCase):
             record = self.client.get(scene + "/export").json
             self.assertEqual(record["objects"], [])
             self.assertEqual(record["counts"], dict.fromkeys(VISIBLE, 0))
+            self.assertTrue(all(bounds == [0, 0] for bounds in record["nutrition"].values()))
+
+    def test_nutrition_sums_visible_objects_and_reopens_old_records(self):
+        self.detector.objects = [object_at(name) for name in ("banana", "banana", "sliced orange", "lemon")]
+        scene = self.upload()
+        page = self.client.get(scene).get_data(as_text=True)
+        self.assertIn("184–253 ккал", page)
+        self.assertNotIn("<select", page)
+        self.assertNotIn('id="grams"', page)
+        self.client.post(scene + "/save")
+        expected = {"energy_kcal": [184, 253], "protein_g": [2.3, 3.2], "fat_g": [.7, .9], "carbs_g": [47.1, 64.8]}
+        self.assertEqual(self.client.get(scene + "/export").json["nutrition"], expected)
+        with closing(sqlite3.connect(self.db)) as db:
+            row = json.loads(db.execute("SELECT result FROM scenes").fetchone()[0])
+            del row["nutrition"]
+            db.execute("UPDATE scenes SET result=?", (json.dumps(row),))
+            db.commit()
+        self.assertEqual(self.client.get("/export").json[0]["nutrition"], expected)
+        self.assertIn("184–253 ккал", self.client.get(scene).get_data(as_text=True))
+        self.assertEqual(self.detector.calls, 1)
 
     def test_bad_image(self):
         for stream in (io.BytesIO(b"corrupt"), photo("GIF")):

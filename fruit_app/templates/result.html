@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Результат{% endblock %}
+{% macro bounds(values) -%}
+  {{- ('%g'|format(values[0]))|replace('.', ',') -}}
+  {%- if values[0] != values[1] %}–{{ ('%g'|format(values[1]))|replace('.', ',') }}{% endif -%}
+{%- endmacro %}
 {% block content %}
 <p class="back"><a href="{{ url_for('index') }}">Загрузить другое фото</a></p>
 <h1>Результат распознавания</h1>
@@ -25,22 +29,19 @@
   </section>
   <aside class="panel side"><h2>Количество</h2>
     <dl>{% for name, count in scene.counts.items() %}<div><dt>{{ russian[name] }}{% if name.startswith('sliced ') %} <small>куски</small>{% endif %}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
+    <section class="portion" aria-labelledby="nutrition-title">
+      <h2 id="nutrition-title">КБЖУ на всё фото</h2>
+      <p class="energy"><strong>{{ bounds(scene.nutrition.energy_kcal) }} ккал</strong></p>
+      <dl>{% for label, key in [('Белки', 'protein_g'), ('Жиры', 'fat_g'), ('Углеводы', 'carbs_g')] %}
+        <div><dt>{{ label }}</dt><dd>{{ bounds(scene.nutrition[key]) }} г</dd></div>
+      {% endfor %}</dl>
+      {% if scene.objects %}<p class="muted">Оценка по типичной съедобной массе каждого найденного фрукта. Для нарезки одна рамка считается одним кусочком.</p>{% endif %}
+    </section>
     {% if scene.saved_at %}
       <p class="muted">Сохранено <time datetime="{{ scene.saved_at }}">{{ scene.saved_at[:16]|replace('T',' ') }} UTC</time></p>
       <a class="button" href="{{ url_for('export', scene_id=scene.id) }}">Скачать JSON</a>
     {% else %}
       <form method="post" action="{{ url_for('save', scene_id=scene.id) }}"><button>Сохранить сцену</button></form>
-    {% endif %}
-    {% if foods %}
-    <details class="portion"><summary>Калорийность порции</summary>
-      <label>Фрукт <select id="food">{% for name,fdc,kcal,p,f,c in foods %}
-        <option value="{{ fdc }}" data-values="{{ kcal }},{{ p }},{{ f }},{{ c }}">{{ name }}</option>
-      {% endfor %}</select></label>
-      <label>Масса съедобной части, г <input id="grams" type="number" step="any" min="0" inputmode="decimal"></label>
-      <output id="portion-result" aria-live="polite"></output>
-      <p class="muted" id="basis"></p>
-      <a id="food-source" href="https://fdc.nal.usda.gov/food-details/{{ foods[0][1] }}/nutrients">USDA FoodData Central · SR Legacy</a>
-    </details>
     {% endif %}
   </aside>
 </div>

@@ -3,24 +3,6 @@ for (const element of document.querySelectorAll("time[datetime]")) {
     dateStyle: "short", timeStyle: "short"
   });
 }
-const food = document.querySelector("#food");
-if (food) {
-  const grams = document.querySelector("#grams");
-  const number = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 1});
-  const describe = ([energy, protein, fat, carbs]) =>
-    `${number.format(energy)} ккал · Б ${number.format(protein)} г · Ж ${number.format(fat)} г · У ${number.format(carbs)} г`;
-  function updatePortion() {
-    const values = food.selectedOptions[0].dataset.values.split(",").map(Number);
-    document.querySelector("#basis").textContent = "На 100 г — " + describe(values);
-    document.querySelector("#food-source").href = "https://fdc.nal.usda.gov/food-details/" + food.value + "/nutrients";
-    const mass = grams.valueAsNumber;
-    document.querySelector("#portion-result").textContent = Number.isFinite(mass) && mass >= 0
-      ? describe(values.map(value => value * mass / 100)) : "";
-  }
-  grams.addEventListener("input", updatePortion);
-  food.addEventListener("change", updatePortion);
-  updatePortion();
-}
 const form = document.querySelector("#upload-form");
 if (form) {
   const file = form.querySelector("#file");

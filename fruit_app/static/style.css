@@ -46,10 +46,8 @@ hr { border:0; border-top:1px solid var(--line); margin:1.4rem 0; }
 .tag { position:absolute; top:0; left:0; background:var(--box); color:var(--tag); font:bold .75rem/1.3 Inter,"Segoe UI",sans-serif; white-space:nowrap; padding:.1rem .22rem; }
 .tag.right { left:auto; right:0; }
 details,.viewer p { margin-top:.85rem; } summary { cursor:pointer; }
-.portion { padding-top:1rem; border-top:1px solid var(--line); }
-.portion label { display:grid; gap:.3rem; margin:.8rem 0; }
-.portion input,.portion select { font:inherit; width:100%; min-width:0; border:1px solid #8da296; border-radius:.4rem; padding:.45rem; color:var(--ink); background:white; }
-.portion output { font-weight:650; }
+.portion { margin:1.2rem 0; padding:1rem; background:#f3f8f3; border-radius:.5rem; }
+.energy { margin:.4rem 0; color:var(--green); font-size:1.3rem; }
 dl { margin:.6rem 0 1.2rem; }
 dl div,.records li { display:flex; justify-content:space-between; gap:1rem; padding:.65rem 0; border-bottom:1px solid var(--line); }
 dd { font-weight:700; margin:0; } small { color:var(--muted); font-size:.85em; }
