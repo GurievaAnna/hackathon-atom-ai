@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!requirements.txt
+!detector.json
+!fruit_app/
+!fruit_app/**
+!weights/
+!weights/best.pt
+!scripts/
+!scripts/deploy_model.py
+**/__pycache__/

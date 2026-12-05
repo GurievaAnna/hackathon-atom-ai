@@ -32,6 +32,31 @@ curl.exe -fL -o yolo26n.pt https://github.com/ultralytics/assets/releases/downlo
 
 ### На выделенном сервере
 
+На Linux с работающим Docker Engine, Bash, curl, tar и flock запустите команду под пользователем с доступом к Docker. Первый запуск скачает исходники и веса релиза, соберёт CPU-образ и дождётся ответа приложения.
+
+```bash
+curl -fsSLo deploy.sh https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.1.0-mvp/deploy.sh && bash deploy.sh
+```
+
+Сайт открывается по адресу `http://IP_СЕРВЕРА:8000`. Для другого порта выполните `PLODOMER_PORT=8080 bash deploy.sh`. Доступ снаружи зависит от входящих правил сервера. Контейнер `plodomer` перезапускается после перезагрузки. SQLite хранится в томе `plodomer-scenes`, конфигурации и версии весов — в `~/.local/share/plodomer/models`. Переменная `PLODOMER_HOME` задаёт другой каталог установки.
+
+**Замена весов без пересборки.** Перед переключением скрипт загружает модель отдельным процессом и проверяет названия восьми классов. Для пары весов и настроек он также сверяет SHA-256. После проверки скрипт переключает версию, перезапускает контейнер и проверяет ответ. Если новый процесс не запустился, скрипт восстанавливает прежний выбор. История остаётся в том же томе.
+
+```bash
+# Веса и настройки из тега GitHub
+bash deploy.sh weights v0.1.0-mvp
+
+# Свой best.pt с текущим размером входа и порогом
+bash deploy.sh weights /path/to/best.pt
+
+# Свои веса и соответствующий detector.json с их SHA-256
+bash deploy.sh weights /path/to/best.pt /path/to/detector.json
+```
+
+Веса можно также взять напрямую из репозитория. [best.pt](https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.1.0-mvp/weights/best.pt) · [detector.json](https://raw.githubusercontent.com/GurievaAnna/hackathon-atom-ai/v0.1.0-mvp/detector.json) · [CPU-сборка PyTorch](https://pytorch.org/get-started/previous-versions/)
+
+#### Запуск без Docker
+
 Для первого запуска достаточно Linux x86-64 с Python 3.11 или 3.12, модулем `venv` и доступом к скачиванию пакетов. Веса Fruits v3 входят в Git. Перенести текущий локальный коммит на сервер можно из PowerShell. Замените `user@HOST` на своё SSH-подключение.
 
 ```powershell

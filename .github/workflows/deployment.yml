@@ -1,0 +1,34 @@
+name: Docker deployment
+on:
+  push:
+    paths:
+      - deploy.sh
+      - Dockerfile
+      - .dockerignore
+      - scripts/deploy_model.py
+      - weights/best.pt
+      - detector.json
+      - .github/workflows/deployment.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install using the checkout
+        run: PLODOMER_SOURCE="$PWD" bash deploy.sh
+      - name: Recognize a photo and verify automatic history
+        run: |
+          curl -fsS -c /tmp/fruit-cookies -F photo=@docs/banana.jpg http://localhost:8000/detect -o /dev/null
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export > /tmp/fruit-history.json
+          python -c "import json; r, = json.load(open('/tmp/fruit-history.json')); assert r['model']['mode'] == 'fruit-8' and len(r['counts']) == 8 and r['saved_at'] and 'nutrition' in r"
+      - name: Replace weights and preserve the scene
+        run: |
+          bash deploy.sh weights "$PWD/weights/best.pt" "$PWD/detector.json"
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
+          printf 'bad weights' > /tmp/bad.pt
+          if bash deploy.sh weights /tmp/bad.pt "$PWD/detector.json"; then exit 1; fi
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
