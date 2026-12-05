@@ -5,7 +5,6 @@
   {%- if values[0] != values[1] %}–{{ ('%g'|format(values[1]))|replace('.', ',') }}{% endif -%}
 {%- endmacro %}
 {% block content %}
-<p class="back"><a href="{{ url_for('index') }}">Загрузить другое фото</a></p>
 <h1>Результат распознавания</h1>
 <p class="lead filename">{{ scene.filename }} · {{ scene.width }} × {{ scene.height }} px
   {% if scene.model.mode == 'demo-coco' %} · Демо COCO{% endif %}</p>
@@ -21,11 +20,14 @@
         </div>
       {% endfor %}
     </div></div>
-    {% if not scene.objects %}<p>На снимке не найдено фруктов для показа.</p>{% endif %}
-    {% if scene.objects %}
-    <details><summary>Список объектов и уверенность</summary>
-      <ul>{% for obj in scene.objects %}<li>{{ russian[obj['class']] }} · {{ (100*obj.confidence)|round(1) }}%</li>{% endfor %}</ul>
-    </details>{% endif %}
+    <div class="photo-actions">
+      {% if scene.objects %}
+      <details><summary>Список объектов и уверенность</summary>
+        <ul>{% for obj in scene.objects %}<li>{{ russian[obj['class']] }} · {{ (100*obj.confidence)|round(1) }}%</li>{% endfor %}</ul>
+      </details>
+      {% else %}<p>На снимке не найдено фруктов для показа.</p>{% endif %}
+      <a class="button next-photo" href="{{ url_for('index') }}">Загрузить следующее фото <span aria-hidden="true">→</span></a>
+    </div>
   </section>
   <aside class="panel side"><h2>Количество</h2>
     <dl>{% for name, count in scene.counts.items() %}<div><dt>{{ russian[name] }}{% if name.startswith('sliced ') %} <small>куски</small>{% endif %}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
