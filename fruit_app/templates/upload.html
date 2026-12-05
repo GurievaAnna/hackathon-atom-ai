@@ -3,7 +3,7 @@
 <h1>Распознавание фруктов</h1>
 <p class="lead">Загрузите фотографию, чтобы увидеть каждый найденный фрукт и их количество.</p>
 <div class="columns">
-  <section class="panel">
+  <section class="panel upload-panel">
     <h2>Фотография</h2>
     {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
     <form method="post" action="{{ url_for('detect') }}" enctype="multipart/form-data" id="upload-form">

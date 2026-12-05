@@ -3,7 +3,7 @@
 {% block content %}
 <h1>История</h1>
 <p class="lead">Сцены, сохранённые в этом браузере.</p>
-<section class="panel">
+<section class="panel history-panel">
   <div class="heading"><h2>Сохранённые сцены</h2>{% if records %}<a class="button" href="{{ url_for('export') }}">Скачать всё в JSON</a>{% endif %}</div>
   {% if records %}<ul class="records">{% for row in records %}
     <li><a href="{{ url_for('scene', scene_id=row.id) }}">{{ row.filename }}</a>
