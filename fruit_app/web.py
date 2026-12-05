@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from flask import Flask, Response, abort, g, redirect, render_template, request, url_for
 
-from .detection import (DEFAULT_DUPLICATE_IOU, DEMO_CLASSES, ROOT, RUSSIAN, VISIBLE, Config,
+from .detection import (DEFAULT_DUPLICATE_OVERLAP, DEMO_CLASSES, ROOT, RUSSIAN, VISIBLE, Config,
                         Detector, InvalidPhoto, ModelError, decode_photo, preview_bytes,
                         selection, suppress_duplicates)
 from .nutrition import estimate_nutrition
@@ -76,11 +76,11 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
 
     def export_record(row):
         result = json.loads(row["result"])
-        if "duplicate_iou" not in result["model"]:
+        if "duplicate_overlap" not in result["model"]:
             # Применяем правило к прежним рамкам без повторного запуска модели.
-            filtered = suppress_duplicates(result["objects"], DEFAULT_DUPLICATE_IOU)
+            filtered = suppress_duplicates(result["objects"], DEFAULT_DUPLICATE_OVERLAP)
             result["objects"], result["counts"] = selection(filtered, result["counts"])
-            result["model"]["duplicate_iou"] = DEFAULT_DUPLICATE_IOU
+            result["model"]["duplicate_overlap"] = DEFAULT_DUPLICATE_OVERLAP
             result["nutrition"] = estimate_nutrition(result["counts"])
         if "nutrition" not in result:
             result["nutrition"] = estimate_nutrition(result["counts"])

@@ -13,7 +13,7 @@ from PIL import Image
 import yaml
 
 from fruit_app.dataset import BACKGROUND_CITRUS, annotations, audit
-from fruit_app.detection import (CLASSES, DEFAULT_DUPLICATE_IOU, OFFICIAL, ROOT, VISIBLE,
+from fruit_app.detection import (CLASSES, DEFAULT_DUPLICATE_OVERLAP, OFFICIAL, ROOT, VISIBLE,
                                 Config, Detector, ModelError, iou, suppress_duplicates)
 from fruit_app.metrics import evaluate
 from fruit_app.tools import run_folder
@@ -37,7 +37,7 @@ def photo(fmt="PNG", orientation=None):
 
 class FixtureDetector:
     demo = False
-    metadata = {"mode": "fixture", "duplicate_iou": DEFAULT_DUPLICATE_IOU}
+    metadata = {"mode": "fixture", "duplicate_overlap": DEFAULT_DUPLICATE_OVERLAP}
     config = Config(ROOT / "unused.pt", 640, .25, .7, 300, "cpu")
 
     def __init__(self):
@@ -198,10 +198,11 @@ class AppTests(unittest.TestCase):
 
     def test_missing_and_changed_weights(self):
         base = {"weights": "best.pt", "size": 640, "confidence": .25, "max_det": 300,
-                "iou": .7, "device": "cpu", "sha256": "0"*64}
+                "iou": .7, "duplicate_iou": .85, "device": "cpu", "sha256": "0"*64}
         config = self.root / "detector.json"
         config.write_text(json.dumps(base), encoding="utf-8")
         model = Detector(Config.read(config))
+        self.assertEqual(model.config.duplicate_overlap, .95)
         with self.assertRaisesRegex(ModelError, "отсутствует"):
             model.prepare()
         (self.root / "best.pt").write_bytes(b"changed")
@@ -227,7 +228,8 @@ class AppTests(unittest.TestCase):
         scene = self.upload()
         with closing(sqlite3.connect(self.db)) as db:
             row = json.loads(db.execute("SELECT result FROM scenes").fetchone()[0])
-            del row["model"]["duplicate_iou"]
+            del row["model"]["duplicate_overlap"]
+            row["model"]["duplicate_iou"] = .85
             db.execute("UPDATE scenes SET result=?", (json.dumps(row),))
             db.commit()
         record = self.client.get(scene + "/export").json
@@ -246,8 +248,27 @@ class MetricTests(unittest.TestCase):
         other_guess = object_at("apple", .35, (0, 0, 100, 100))
         neighbor = object_at("orange", .5, (20, 0, 120, 100))
         self.assertGreater(iou(strong["bbox"], repeat["bbox"]), .95)
-        self.assertEqual(suppress_duplicates([repeat, other_guess, neighbor, strong], DEFAULT_DUPLICATE_IOU),
+        self.assertEqual(suppress_duplicates([repeat, other_guess, neighbor, strong], DEFAULT_DUPLICATE_OVERLAP),
                          [strong, neighbor])
+
+    def test_overlap_threshold_includes_exactly_95_percent_of_smaller_box(self):
+        strong = object_at("banana", .9, (0, 0, 120, 100))
+        for offset, is_duplicate in [(25, True), (25.01, False)]:
+            with self.subTest(offset=offset):
+                second = object_at("banana", .5, (offset, 0, offset + 100, 100))
+                expected = [strong] if is_duplicate else [strong, second]
+                self.assertEqual(suppress_duplicates([second, strong], DEFAULT_DUPLICATE_OVERLAP), expected)
+
+    def test_banana_bunch_drops_two_duplicates_and_preserves_neighbors(self):
+        # Two duplicate pairs and one neighboring banana from the 740 x 553 photo.
+        upper = object_at("banana", .311, (164, 164, 429, 237))
+        upper_repeat = object_at("banana", .220, (161, 166, 435, 265))
+        middle = object_at("banana", .553, (161, 207, 438, 291))
+        middle_repeat = object_at("banana", .383, (167, 217, 440, 287))
+        lower = object_at("banana", .562, (161, 252, 443, 347))
+        actual = suppress_duplicates([upper_repeat, lower, middle_repeat, upper, middle],
+                                     DEFAULT_DUPLICATE_OVERLAP)
+        self.assertEqual(actual, [lower, middle, upper])
 
     def test_duplicates_citrus_and_negative_frame(self):
         frames = [([object_at("orange")], [object_at("orange"), object_at("orange", .8)]),

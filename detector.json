@@ -3,7 +3,7 @@
   "size": 512,
   "confidence": 0.2,
   "iou": 0.7,
-  "duplicate_iou": 0.85,
+  "duplicate_overlap": 0.95,
   "max_det": 300,
   "device": "cpu",
   "sha256": "8525cd32c2791a04a95222f8f5a3976ad64d7971ade702850dc9c4dcc187b517"
