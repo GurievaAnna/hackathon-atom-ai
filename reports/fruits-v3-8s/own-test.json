@@ -1,0 +1,176 @@
+{
+  "model": {
+    "weights": "best.pt",
+    "size": 512,
+    "confidence": 0.2,
+    "iou": 0.7,
+    "max_det": 300,
+    "device": "cpu",
+    "sha256": "8525cd32c2791a04a95222f8f5a3976ad64d7971ade702850dc9c4dcc187b517",
+    "duplicate_overlap": 0.95,
+    "mode": "fruit-8",
+    "ultralytics": "8.4.0"
+  },
+  "speed": {
+    "hardware": "Intel64 Family 6 Model 122 Stepping 1, GenuineIntel",
+    "device": "cpu",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "torch": "2.15.0+cpu",
+    "threads": 3,
+    "batch": 1,
+    "photos": 14,
+    "mean_ms": 1088.5854571575433,
+    "median_ms": 1005.2282999968156,
+    "scope": "Ориентированный RGB в памяти → объекты на CPU, после одного прогрева. Без чтения и сети."
+  },
+  "metrics": {
+    "photos": 14,
+    "confidence": 0.2,
+    "matching_iou": 0.5,
+    "mAP50": 0.5346534653465347,
+    "mAP50:95": 0.45627062706270627,
+    "macro_F1": 0.35714285714285715,
+    "count_MAE_per_class": 0.26785714285714285,
+    "count_MAE_total_per_photo": 0.9285714285714286,
+    "classes": {
+      "apple": {
+        "ground_truth": 5,
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0,
+        "count_MAE": 0.35714285714285715
+      },
+      "banana": {
+        "ground_truth": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "count_MAE": 0
+      },
+      "pear": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0.14285714285714285
+      },
+      "orange": {
+        "ground_truth": 11,
+        "tp": 3,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.2727272727272727,
+        "f1": 0.42857142857142855,
+        "count_MAE": 0.5714285714285714
+      }
+    },
+    "citrus_misidentifications": {}
+  },
+  "all_eight": {
+    "photos": 14,
+    "confidence": 0.2,
+    "matching_iou": 0.5,
+    "mAP50": 0.5346534653465347,
+    "mAP50:95": 0.45627062706270627,
+    "macro_F1": 0.17857142857142858,
+    "count_MAE_per_class": 0.13392857142857142,
+    "count_MAE_total_per_photo": 0.9285714285714286,
+    "classes": {
+      "apple": {
+        "ground_truth": 5,
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0,
+        "count_MAE": 0.35714285714285715
+      },
+      "banana": {
+        "ground_truth": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "count_MAE": 0
+      },
+      "pear": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0.14285714285714285
+      },
+      "orange": {
+        "ground_truth": 11,
+        "tp": 3,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.2727272727272727,
+        "f1": 0.42857142857142855,
+        "count_MAE": 0.5714285714285714
+      },
+      "sliced orange": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0
+      },
+      "sliced banana": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0
+      },
+      "sliced apple": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0
+      },
+      "sliced pear": {
+        "ground_truth": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "count_MAE": 0
+      }
+    },
+    "citrus_misidentifications": {}
+  },
+  "citrus_only": {
+    "photos": 0,
+    "photos_with_detections": 0
+  }
+}

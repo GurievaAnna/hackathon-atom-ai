@@ -1,0 +1,34 @@
+{
+  "original_export": {
+    "train": {
+      "team": 65,
+      "external": 505
+    },
+    "valid": {
+      "team": 22,
+      "external": 80
+    },
+    "test": {
+      "external": 162,
+      "team": 14,
+      "unassigned": 1
+    }
+  },
+  "training_split": {
+    "train": {
+      "team": 17,
+      "external": 475
+    },
+    "val": {
+      "team": 12,
+      "external": 87
+    },
+    "test": {
+      "external": 162,
+      "team": 14,
+      "unassigned": 1
+    }
+  },
+  "source": "https://disk.yandex.ru/d/Ua3zyrSSZ9-blw",
+  "match": "Filename and MD5 matched against original Roboflow images. Training split mapped by the same filenames."
+}

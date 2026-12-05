@@ -9,6 +9,4 @@ __pycache__/
 *.cache
 /instance/
 /reports/*
-!/reports/fruits-v3/
-!/reports/fruits-v3-8/
 !/reports/fruits-v3-8s/

@@ -1,0 +1,57 @@
+{
+  "filename": "banana.jpg",
+  "width": 2700,
+  "height": 1800,
+  "objects": [
+    {
+      "class": "banana",
+      "confidence": 0.8907530307769775,
+      "bbox": [
+        73.11358451843262,
+        50.16167614156296,
+        2615.5437290668488,
+        1509.9321446341964
+      ]
+    }
+  ],
+  "counts": {
+    "apple": 0,
+    "banana": 1,
+    "pear": 0,
+    "orange": 0,
+    "sliced orange": 0,
+    "sliced banana": 0,
+    "sliced apple": 0,
+    "sliced pear": 0
+  },
+  "nutrition": {
+    "energy_kcal": [
+      90.0,
+      121.0
+    ],
+    "protein_g": [
+      1.1,
+      1.5
+    ],
+    "fat_g": [
+      0.3,
+      0.4
+    ],
+    "carbs_g": [
+      23.1,
+      31.1
+    ]
+  },
+  "model": {
+    "weights": "best.pt",
+    "size": 512,
+    "confidence": 0.2,
+    "iou": 0.7,
+    "max_det": 300,
+    "device": "cpu",
+    "sha256": "8525cd32c2791a04a95222f8f5a3976ad64d7971ade702850dc9c4dcc187b517",
+    "duplicate_overlap": 0.95,
+    "mode": "fruit-8",
+    "ultralytics": "8.4.0"
+  }
+}
