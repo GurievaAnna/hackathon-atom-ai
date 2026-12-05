@@ -1,0 +1,81 @@
+{
+  "model": {
+    "weights": "best.pt",
+    "size": 640,
+    "confidence": 0.15,
+    "iou": 0.7,
+    "max_det": 300,
+    "device": "cpu",
+    "sha256": "21384d6bb3e850c5283e306ea0dc20ccc03bc5f5627e9e5ecdfe67cb26ef7cb2",
+    "mode": "fruit-12",
+    "ultralytics": "8.4.0"
+  },
+  "speed": {
+    "hardware": "Intel64 Family 6 Model 122 Stepping 1, GenuineIntel",
+    "device": "cpu",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "torch": "2.15.0+cpu",
+    "threads": 3,
+    "batch": 1,
+    "photos": 177,
+    "mean_ms": 532.630428812752,
+    "median_ms": 504.6383999870159,
+    "scope": "Ориентированный RGB в памяти → объекты на CPU, после одного прогрева. Без чтения и сети."
+  },
+  "metrics": {
+    "photos": 177,
+    "confidence": 0.15,
+    "matching_iou": 0.5,
+    "mAP50": 0.5500415179407586,
+    "mAP50:95": 0.3971582996467583,
+    "macro_F1": 0.5309929139444983,
+    "count_MAE_per_class": 0.4209039548022599,
+    "count_MAE_total_per_photo": 1.4576271186440677,
+    "classes": {
+      "apple": {
+        "ground_truth": 58,
+        "tp": 33,
+        "fp": 16,
+        "fn": 25,
+        "precision": 0.673469387755102,
+        "recall": 0.5689655172413793,
+        "f1": 0.6168224299065421,
+        "count_MAE": 0.1977401129943503
+      },
+      "banana": {
+        "ground_truth": 45,
+        "tp": 24,
+        "fp": 24,
+        "fn": 21,
+        "precision": 0.5,
+        "recall": 0.5333333333333333,
+        "f1": 0.5161290322580646,
+        "count_MAE": 0.1977401129943503
+      },
+      "pear": {
+        "ground_truth": 249,
+        "tp": 189,
+        "fp": 179,
+        "fn": 60,
+        "precision": 0.5135869565217391,
+        "recall": 0.7590361445783133,
+        "f1": 0.612641815235008,
+        "count_MAE": 0.9661016949152542
+      },
+      "orange": {
+        "ground_truth": 52,
+        "tp": 21,
+        "fp": 38,
+        "fn": 31,
+        "precision": 0.3559322033898305,
+        "recall": 0.40384615384615385,
+        "f1": 0.3783783783783784,
+        "count_MAE": 0.3220338983050847
+      }
+    },
+    "citrus_misidentifications": {
+      "tangerine -> orange": 12,
+      "lemon -> orange": 1
+    }
+  }
+}

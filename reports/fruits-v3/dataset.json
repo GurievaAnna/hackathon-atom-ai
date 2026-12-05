@@ -1,0 +1,51 @@
+{
+  "splits": {
+    "train": {
+      "photos": 492,
+      "positive": 324,
+      "background": 168,
+      "objects": {
+        "apple": 187,
+        "banana": 149,
+        "pear": 382,
+        "orange": 142,
+        "sliced orange": 60,
+        "sliced banana": 194,
+        "sliced apple": 40,
+        "sliced pear": 22,
+        "tangerine": 112,
+        "sliced tangerine": 22,
+        "lemon": 111,
+        "sliced lemon": 0
+      }
+    },
+    "val": {
+      "photos": 99,
+      "positive": 45,
+      "background": 54,
+      "objects": {
+        "apple": 25,
+        "banana": 21,
+        "pear": 96,
+        "orange": 20,
+        "sliced orange": 8,
+        "sliced banana": 60,
+        "sliced apple": 29,
+        "sliced pear": 4,
+        "tangerine": 43,
+        "sliced tangerine": 2,
+        "lemon": 56,
+        "sliced lemon": 0
+      }
+    }
+  },
+  "issues": [],
+  "classes_without_examples": {
+    "train": [
+      "sliced lemon"
+    ],
+    "val": [
+      "sliced lemon"
+    ]
+  }
+}
