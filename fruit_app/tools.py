@@ -10,8 +10,8 @@ from pathlib import Path
 from statistics import mean, median
 from time import perf_counter
 
-from .dataset import annotations, audit, photo_files
-from .detection import OFFICIAL, ROOT, Config, Detector, ModelError, decode_photo, selection
+from .dataset import BACKGROUND_CITRUS, annotations, audit, photo_files
+from .detection import CLASSES, OFFICIAL, ROOT, Config, Detector, ModelError, decode_photo, selection
 from .metrics import evaluate
 
 
@@ -29,10 +29,11 @@ def write_json(path, data):
             temp.unlink(missing_ok=True)
 
 
-def run_folder(detector, images, labels=None):
+def run_folder(detector, images, labels=None, *, reference_citrus=False):
     files = photo_files(images)
     detector.prepare()
     frames, records, times = [], [], []
+    label_names = CLASSES + BACKGROUND_CITRUS if reference_citrus else CLASSES
     for path in files:
         relative = path.relative_to(images)
         with path.open("rb") as stream:
@@ -47,7 +48,7 @@ def run_folder(detector, images, labels=None):
                         "counts": counts, "objects": [{**obj, "class_id": OFFICIAL.index(obj["class"])+1}
                                                       for obj in objects]})
         if labels is not None:
-            targets = annotations((labels / relative).with_suffix(".txt"), *image.size)
+            targets = annotations((labels / relative).with_suffix(".txt"), *image.size, label_names)
             # AP требует ранжированного списка, а рабочие метрики требуют точного выхода приложения.
             low = min(0.001, detector.config.confidence)
             ranked = detector.predict(image, confidence=low)
@@ -64,6 +65,14 @@ def run_folder(detector, images, labels=None):
               "scope": "Ориентированный RGB в памяти → объекты на CPU, после одного прогрева. Без чтения и сети."}}
     if frames:
         report["metrics"] = evaluate(frames, detector.config.confidence)
+        report["all_eight"] = evaluate(frames, detector.config.confidence, classes=CLASSES)
+        if reference_citrus:
+            negatives = [p for t, p in frames if t and all(o["class"] in BACKGROUND_CITRUS for o in t)]
+            report["citrus_only"] = {
+                "photos": len(negatives),
+                "photos_with_detections": sum(any(o["class"] in CLASSES and o["confidence"] >= detector.config.confidence
+                                                  for o in preds) for preds in negatives),
+            }
     else:
         report["images"] = records
     return report
@@ -83,6 +92,8 @@ def main(argv=None):
             command.add_argument("images", type=Path)
         if name == "evaluate":
             command.add_argument("labels", type=Path)
+            command.add_argument("--reference-citrus", action="store_true",
+                                 help="Эталон Fruits v3 с диагностическими ID 8–11 в каноническом порядке")
             command.add_argument("--size", type=int, choices=(512, 640))
             command.add_argument("--confidence", type=float)
     args = parser.parse_args(argv)
@@ -111,7 +122,8 @@ def main(argv=None):
                 weights = str(config.weights)
             report = {**asdict(config), "weights": Path(weights).as_posix(), "sha256": detector.metadata["sha256"]}
         else:
-            report = run_folder(detector, args.images, getattr(args, "labels", None))
+            report = run_folder(detector, args.images, getattr(args, "labels", None),
+                                reference_citrus=getattr(args, "reference_citrus", False))
         write_json(args.out, report)
         print(args.out.resolve())
         return 0

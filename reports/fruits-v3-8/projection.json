@@ -1,0 +1,23 @@
+{
+  "train": {
+    "photos": 492,
+    "removed_boxes": 245,
+    "new_background": 89,
+    "all_background": 136,
+    "mixed_photos": 1
+  },
+  "val": {
+    "photos": 99,
+    "removed_boxes": 101,
+    "new_background": 26,
+    "all_background": 39,
+    "mixed_photos": 3
+  },
+  "test": {
+    "photos": 177,
+    "removed_boxes": 233,
+    "new_background": 42,
+    "all_background": 62,
+    "mixed_photos": 2
+  }
+}

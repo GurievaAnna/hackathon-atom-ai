@@ -10,6 +10,9 @@ import yaml
 from .detection import CLASSES, OFFICIAL, SUFFIXES, decode_photo
 
 
+BACKGROUND_CITRUS = ("tangerine", "sliced tangerine", "lemon", "sliced lemon")
+
+
 def photo_files(directory):
     directory = Path(directory)
     if not directory.is_dir():
@@ -20,7 +23,7 @@ def photo_files(directory):
     return files
 
 
-def annotations(path, width, height):
+def annotations(path, width, height, names=CLASSES):
     if not path.is_file():
         raise ValueError(f"Отсутствует разметка {path}. Для подтверждённого фона сохраните пустой .txt.")
     objects = []
@@ -31,7 +34,7 @@ def annotations(path, width, height):
             label, *coords = line.split()
             label = int(label)
             x, y, w, h = map(float, coords)
-            if not (0 <= label < len(CLASSES) and w > 0 and h > 0 and
+            if not (0 <= label < len(names) and w > 0 and h > 0 and
                     all(math.isfinite(v) for v in (x, y, w, h)) and
                     min(x-w/2, y-h/2) >= -0.0001 and max(x+w/2, y+h/2) <= 1.0001):
                 raise ValueError
@@ -39,7 +42,7 @@ def annotations(path, width, height):
             raise ValueError(f"Некорректная рамка YOLO в {path}, строка {line_no}.") from exc
         box = [max(0, x-w/2)*width, max(0, y-h/2)*height,
                min(1, x+w/2)*width, min(1, y+h/2)*height]
-        objects.append({"class": CLASSES[label], "bbox": box})
+        objects.append({"class": names[label], "bbox": box})
     return objects
 
 

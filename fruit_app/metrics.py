@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from statistics import mean
 
+from .dataset import BACKGROUND_CITRUS
 from .detection import OFFICIAL
 
 
@@ -51,12 +52,12 @@ def average_precision(hits, n):
     return mean(precision)
 
 
-def evaluate(frames, confidence):
+def evaluate(frames, confidence, classes=OFFICIAL):
     if not frames:
         raise ValueError("Пустая выборка.")
     per_class, ap50, aps, total_errors = {}, [], [], []
     confusion = Counter()
-    for name in OFFICIAL:
+    for name in classes:
         truth = [[o for o in targets if o["class"] == name] for targets, _ in frames]
         total = sum(map(len, truth))
         ranked = sorted(((idx, obj) for idx, (_, predictions) in enumerate(frames)
@@ -79,10 +80,10 @@ def evaluate(frames, confidence):
                        for level in range(55, 96, 5))
     for targets, pred in frames:
         working = [o for o in pred if o["confidence"] >= confidence]
-        total_errors.append(abs(sum(o["class"] in OFFICIAL for o in working)
-                                - sum(o["class"] in OFFICIAL for o in targets)))
+        total_errors.append(abs(sum(o["class"] in classes for o in working)
+                                - sum(o["class"] in classes for o in targets)))
         for target in targets:
-            if target["class"] not in ("tangerine", "sliced tangerine", "lemon", "sliced lemon"):
+            if target["class"] not in BACKGROUND_CITRUS:
                 continue
             candidates = [p for p in working if p["class"] in ("orange", "sliced orange")
                           and iou(p["bbox"], target["bbox"]) >= 0.5]

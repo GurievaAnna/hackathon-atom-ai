@@ -7,11 +7,14 @@ from pathlib import Path
 
 from PIL import Image
 
-from fruit_app.dataset import annotations, audit
+import yaml
+
+from fruit_app.dataset import BACKGROUND_CITRUS, annotations, audit
 from fruit_app.detection import CLASSES, OFFICIAL, ROOT, VISIBLE, Config, Detector, ModelError
 from fruit_app.metrics import evaluate
 from fruit_app.tools import run_folder
 from fruit_app.web import create_app
+from scripts.prepare_fruits import prepare
 
 
 def object_at(name, score=0.9, box=(0, 0, 10, 10)):
@@ -34,7 +37,7 @@ class FixtureDetector:
     config = Config(ROOT / "unused.pt", 640, .25, .7, 300, "cpu")
 
     def __init__(self):
-        self.objects = [object_at(name) for name in CLASSES]
+        self.objects = [object_at(name) for name in CLASSES + BACKGROUND_CITRUS]
         self.calls = 0
 
     def prepare(self):
@@ -87,7 +90,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(stranger.get("/export").json, [])
 
     def test_only_internal_citrus_and_empty(self):
-        for objects in ([], [object_at(name) for name in CLASSES[8:]]):
+        for objects in ([], [object_at(name) for name in BACKGROUND_CITRUS]):
             self.detector.objects = objects
             scene = self.upload()
             self.client.post(scene + "/save")
@@ -121,16 +124,53 @@ class AppTests(unittest.TestCase):
             images.mkdir(parents=True)
             labels.mkdir(parents=True)
             (images / "sample.png").write_bytes(photo().read())
-            (labels / "sample.txt").write_text("8 0.5 0.5 1 1\n", encoding="utf-8")
+            (labels / "sample.txt").write_text("7 0.5 0.5 1 1\n", encoding="utf-8")
         report = audit(self.root)
         self.assertEqual(report["splits"]["val"]["background"], 1)
-        self.assertEqual(report["splits"]["val"]["objects"]["tangerine"], 1)
+        self.assertEqual(report["splits"]["val"]["objects"]["sliced pear"], 1)
         self.assertTrue(any("Дубликат" in message for message in report["issues"]))
-        labels.joinpath("sample.txt").write_text("12 0.5 0.5 1 1", encoding="utf-8")
+        labels.joinpath("sample.txt").write_text("8 0.5 0.5 1 1", encoding="utf-8")
         with self.assertRaises(ValueError):
             annotations(labels / "sample.txt", 30, 20)
         with self.assertRaises(ValueError):
             annotations(labels / "missing.txt", 30, 20)
+
+    def test_prepare_preserves_background_and_remaps_mixed_photo(self):
+        source = self.root / "raw"
+        images, labels = source / "train/images", source / "train/labels"
+        images.mkdir(parents=True)
+        labels.mkdir(parents=True)
+        names = sorted(CLASSES + BACKGROUND_CITRUS)
+        (source / "data.yaml").write_text(yaml.safe_dump({"names": names}))
+        rows = {"mixed": ["lemon", "sliced pear"], "background": ["sliced tangerine"]}
+        for stem, objects in rows.items():
+            (images / (stem + ".jpg")).write_bytes(photo("JPEG").read())
+            (labels / (stem + ".txt")).write_text("".join(f"{names.index(n)} .5 .5 1 1\n" for n in objects))
+        for folder in ("images", "labels"):
+            (source / "test" / folder).mkdir(parents=True)
+        shutil.copyfile(images / "mixed.jpg", source / "test/images/diagnostic.jpg")
+        shutil.copyfile(labels / "mixed.txt", source / "test/labels/diagnostic.txt")
+        target = self.root / "eight"
+        prepare(source, target)
+        self.assertEqual(list(yaml.safe_load((target / "data.yaml").read_text())["names"].values()), list(CLASSES))
+        self.assertEqual((target / "labels/train/mixed.txt").read_text(), "7 .5 .5 1 1\n")
+        self.assertTrue((target / "images/train/background.jpg").is_file())
+        self.assertEqual((target / "labels/train/background.txt").read_text(), "")
+        self.assertEqual((target / "reference-labels/test/diagnostic.txt").read_text(), "10 .5 .5 1 1\n7 .5 .5 1 1\n")
+
+    def test_reference_citrus_counts_false_orange_in_both_reports(self):
+        image_dir, label_dir = self.root / "images", self.root / "labels"
+        image_dir.mkdir()
+        label_dir.mkdir()
+        (image_dir / "scene.jpg").write_bytes(photo("JPEG").read())
+        (label_dir / "scene.txt").write_text("8 .5 .5 1 1")
+        self.detector.objects = [object_at("orange", box=(0, 0, 30, 20))]
+        report = run_folder(self.detector, image_dir, label_dir, reference_citrus=True)
+        self.assertEqual(report["citrus_only"], {"photos": 1, "photos_with_detections": 1})
+        self.assertEqual(report["metrics"]["citrus_misidentifications"], {"tangerine -> orange": 1})
+        self.assertEqual(tuple(report["metrics"]["classes"]), OFFICIAL)
+        self.assertEqual(tuple(report["all_eight"]["classes"]), CLASSES)
+        self.assertEqual(report["all_eight"]["classes"]["orange"]["fp"], 1)
 
     def test_missing_and_changed_weights(self):
         base = {"weights": "best.pt", "size": 640, "confidence": .25, "max_det": 300,

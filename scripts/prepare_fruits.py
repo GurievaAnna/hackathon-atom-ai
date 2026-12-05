@@ -5,6 +5,7 @@ import csv
 import random
 import re
 import shutil
+import sys
 from collections import Counter
 from datetime import datetime
 from itertools import groupby
@@ -16,6 +17,8 @@ from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from fruit_app.dataset import BACKGROUND_CITRUS
 
 
 def separate_series(samples):
@@ -62,21 +65,28 @@ def prepare(source, destination, max_side=None):
     source_names = yaml.safe_load((source / "data.yaml").read_text(encoding="utf-8-sig"))["names"]
     template = yaml.safe_load((ROOT / "data.example.yaml").read_text(encoding="utf-8"))
     names = list(template["names"].values())
-    remap = [names.index(name) for name in source_names]
+    if isinstance(source_names, dict):
+        source_names = [source_names[i] for i in range(len(source_names))]
+    reference_names = names + list(BACKGROUND_CITRUS)
+    remap = [reference_names.index(name) for name in source_names]
     samples = []
     for split, subset in (("train", "train"), ("valid", "val"), ("test", "test")):
         for image in sorted((source / split / "images").glob("*.jpg")):
             labels = source / split / "labels" / (image.stem + ".txt")
-            rows, counts = [], Counter()
+            rows, reference, counts = [], [], Counter()
             for line in labels.read_text(encoding="utf-8-sig").splitlines():
                 if not line.strip():
                     continue
                 label, *coords = line.split()
                 if len(coords) != 4 or not 0 <= int(label) < len(remap):
                     raise ValueError(f"Некорректная рамка в {labels}")
-                rows.append(" ".join([str(remap[int(label)]), *coords]))
+                target = remap[int(label)]
+                row = " ".join([str(target), *coords])
+                reference.append(row)
+                if target < len(names):
+                    rows.append(row)
                 counts[source_names[int(label)]] += 1
-            samples.append(dict(source=split, split=subset, image=image, labels=rows, counts=counts))
+            samples.append(dict(source=split, split=subset, image=image, labels=rows, reference=reference, counts=counts))
     samples = separate_series(samples)
     # Дополняем исходный valid снимками из train. Только обычные
     # одиночные классы, чтобы редкая нарезка оставалась в обучении.
@@ -111,13 +121,19 @@ def prepare(source, destination, max_side=None):
                 copy_photo(image, images / image.name, max_side)
                 (labels / (image.stem + ".txt")).write_text(
                     "".join(row + "\n" for row in s["labels"]), encoding="utf-8")
+                if split in ("val", "test"):
+                    reference = work / "reference-labels" / split
+                    reference.mkdir(parents=True, exist_ok=True)
+                    (reference / (image.stem + ".txt")).write_text(
+                        "".join(row + "\n" for row in s["reference"]), encoding="utf-8")
                 writer.writerow([image.name, s["source"], split])
         template["test"] = "images/test"
         (work / "data.yaml").write_text(yaml.safe_dump(template, sort_keys=False), encoding="utf-8")
         work.rename(destination)
     for split in ("train", "val", "test"):
         part = [s for s in samples if s["split"] == split]
-        print(split, len(part), dict(sum((s["counts"] for s in part), Counter())))
+        kept = sum((s["counts"] for s in part), Counter())
+        print(split, len(part), {name: kept[name] for name in names})
 
 
 if __name__ == "__main__":

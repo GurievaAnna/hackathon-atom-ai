@@ -13,10 +13,10 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 ROOT = Path(__file__).resolve().parents[1]
 CLASSES = (
     "apple", "banana", "pear", "orange", "sliced orange", "sliced banana",
-    "sliced apple", "sliced pear", "tangerine", "sliced tangerine", "lemon", "sliced lemon",
+    "sliced apple", "sliced pear",
 )
 OFFICIAL = CLASSES[:4]
-VISIBLE = CLASSES[:8]
+VISIBLE = CLASSES
 RUSSIAN = dict(zip(VISIBLE, (
     "Яблоко", "Банан", "Груша", "Апельсин", "Очищенный / нарезанный апельсин",
     "Очищенный / нарезанный банан", "Очищенное / нарезанное яблоко", "Очищенная / нарезанная груша",
@@ -101,11 +101,11 @@ class Detector:
         model = YOLO(str(cfg.weights))
         names = tuple(model.names[i] for i in range(len(model.names)))
         if model.task != "detect" or (not self.demo and names != CLASSES):
-            raise ModelError("Для основного режима нужны веса детекции с 12 классами из data.example.yaml.")
+            raise ModelError("Для основного режима нужны веса детекции с 8 классами из data.example.yaml.")
         if self.demo and not all(name in names for name in DEMO_CLASSES):
             raise ModelError("Для демонстрации нужны исходные веса YOLO26n COCO.")
         self.metadata = {**asdict(cfg), "weights": cfg.weights.name, "sha256": digest,
-                         "mode": "demo-coco" if self.demo else "fruit-12", "ultralytics": __version__}
+                         "mode": "demo-coco" if self.demo else "fruit-8", "ultralytics": __version__}
         self._model = model
 
     def prepare(self):

@@ -10,3 +10,4 @@ __pycache__/
 /instance/
 /reports/*
 !/reports/fruits-v3/
+!/reports/fruits-v3-8/
