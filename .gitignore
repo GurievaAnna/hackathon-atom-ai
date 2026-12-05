@@ -11,3 +11,4 @@ __pycache__/
 /reports/*
 !/reports/fruits-v3/
 !/reports/fruits-v3-8/
+!/reports/fruits-v3-8s/
