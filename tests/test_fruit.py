@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import Mock
 
 from PIL import Image
 
@@ -71,10 +72,12 @@ class AppTests(unittest.TestCase):
         self.assertIn("sliced pear", page)
         self.assertNotIn("tangerine", page)
         self.assertNotIn("lemon", page)
-        self.assertEqual(self.client.get("/export").json, [])
-        self.assertEqual(self.client.get(scene + "/export").status_code, 404)
-        for _ in range(2):
-            self.assertEqual(self.client.post(scene + "/save").status_code, 303)
+        saved = self.client.get(scene + "/export").json
+        self.assertEqual(saved["saved_at"], saved["created_at"])
+        self.assertNotIn("Сохранить сцену", page)
+        self.assertEqual(self.client.get(scene).status_code, 200)
+        self.assertEqual(self.client.get("/export").json, [saved])
+        self.assertEqual(self.client.post(scene + "/save").status_code, 303)
         restarted = create_app(self.detector, self.db).test_client()
         restarted.set_cookie("fruit_browser", self.client.get_cookie("fruit_browser").value)
         record = restarted.get(scene + "/export").json
@@ -95,7 +98,6 @@ class AppTests(unittest.TestCase):
         for objects in ([], [object_at(name) for name in BACKGROUND_CITRUS]):
             self.detector.objects = objects
             scene = self.upload()
-            self.client.post(scene + "/save")
             record = self.client.get(scene + "/export").json
             self.assertEqual(record["objects"], [])
             self.assertEqual(record["counts"], dict.fromkeys(VISIBLE, 0))
@@ -108,7 +110,6 @@ class AppTests(unittest.TestCase):
         self.assertIn("184–253 ккал", page)
         self.assertNotIn("<select", page)
         self.assertNotIn('id="grams"', page)
-        self.client.post(scene + "/save")
         expected = {"energy_kcal": [184, 253], "protein_g": [2.3, 3.2], "fat_g": [.7, .9], "carbs_g": [47.1, 64.8]}
         self.assertEqual(self.client.get(scene + "/export").json["nutrition"], expected)
         with closing(sqlite3.connect(self.db)) as db:
@@ -125,13 +126,13 @@ class AppTests(unittest.TestCase):
             res = self.client.post("/detect", data={"photo": (stream, "fake.jpg")})
             self.assertEqual(res.status_code, 400)
         self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/export").json, [])
 
     def test_batch_agrees_with_ui_for_official_classes(self):
         images = self.root / "inputs"
         images.mkdir()
         (images / "scene.jpg").write_bytes(photo("JPEG", 6).read())
         scene = self.upload(photo("JPEG", 6))
-        self.client.post(scene + "/save")
         record = self.client.get(scene + "/export").json
         batch = run_folder(self.detector, images)["images"][0]
         self.assertEqual(batch["counts"], {name: record["counts"][name] for name in OFFICIAL})
@@ -205,6 +206,18 @@ class AppTests(unittest.TestCase):
         (self.root / "best.pt").write_bytes(b"changed")
         with self.assertRaisesRegex(ModelError, "сумма"):
             model.prepare()
+
+    def test_large_photo_boxes_use_original_pixel_coordinates(self):
+        image = Image.new("RGB", (2801, 1503))
+        detector = Detector(self.detector.config)
+        detector._model = Mock()
+        def fake_predict(photo, **kwargs):
+            self.assertEqual(photo.size, (1280, 687))
+            result = Mock(names={0: "apple"})
+            result.boxes.data.cpu.return_value.tolist.return_value = [[320, 0, 1280, 687, .9, 0]]
+            return [result]
+        detector._model.predict.side_effect = fake_predict
+        self.assertEqual(detector.predict(image)[0]["bbox"], [700.25, 0, 2801, 1503])
 
 
 class MetricTests(unittest.TestCase):

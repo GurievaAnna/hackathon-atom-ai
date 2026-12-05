@@ -9,7 +9,7 @@
     <li><a href="{{ url_for('scene', scene_id=row.id) }}">{{ row.filename }}</a>
         <time datetime="{{ row.saved_at }}">{{ row.saved_at[:16]|replace('T',' ') }} UTC</time></li>
   {% endfor %}</ul>
-  {% else %}<p>Пока пусто. Откройте результат распознавания и нажмите «Сохранить сцену».</p>
+  {% else %}<p>Пока пусто. Здесь появятся результаты распознавания фотографий.</p>
   <a href="{{ url_for('index') }}">Выбрать фотографию</a>{% endif %}
 </section>
 {% endblock %}

@@ -34,13 +34,14 @@ def decode_photo(stream):
         with Image.open(stream, formats=("JPEG", "PNG")) as source:
             if source.width * source.height > 32_000_000:
                 raise InvalidPhoto("Слишком большое разрешение. Максимум 32 мегапикселя.")
-            image = ImageOps.exif_transpose(source)
+            source.load()
+            image = ImageOps.exif_transpose(source) if source.getexif().get(274) in range(2, 9) else source
             if image.mode in ("RGBA", "LA") or "transparency" in image.info:
-                rgba = image.convert("RGBA")
+                rgba = image if image.mode == "RGBA" else image.convert("RGBA")
                 canvas = Image.new("RGB", image.size, "white")
-                canvas.paste(rgba, mask=rgba.getchannel("A"))
+                canvas.paste(rgba, mask=rgba)
                 return canvas
-            return image.convert("RGB")
+            return image if image.mode == "RGB" else image.convert("RGB")
     except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise InvalidPhoto("Не удалось прочитать фото. Выберите исправный JPEG или PNG.") from exc
 
@@ -117,10 +118,18 @@ class Detector:
         with self._lock:
             self._load()
             threshold = cfg.confidence if confidence is None else confidence
-            result = self._model.predict(image, imgsz=cfg.size, conf=threshold, iou=cfg.iou,
+            source = image
+            # Большой снимок иначе несколько раз копируется целиком в загрузчике YOLO.
+            longest = max(image.size)
+            if longest > 2 * cfg.size:
+                ratio = 2 * cfg.size / longest
+                size = tuple(max(1, round(side * ratio)) for side in image.size)
+                source = image.resize(size, Image.Resampling.BILINEAR, reducing_gap=2)
+            result = self._model.predict(source, imgsz=cfg.size, conf=threshold, iou=cfg.iou,
                                          device=cfg.device, max_det=cfg.max_det, rect=False,
                                          batch=1, verbose=False, save=False)[0]
             rows = result.boxes.data.cpu().tolist()
+        scale_x, scale_y = image.width / source.width, image.height / source.height
         objects = []
         for x1, y1, x2, y2, score, label in rows:
             name = result.names[int(label)]
@@ -128,7 +137,8 @@ class Detector:
                 continue
             if not all(map(math.isfinite, (x1, y1, x2, y2, score))):
                 continue
-            box = [max(0., x1), max(0., y1), min(image.width, x2), min(image.height, y2)]
+            box = [max(0., x1 * scale_x), max(0., y1 * scale_y),
+                   min(image.width, x2 * scale_x), min(image.height, y2 * scale_y)]
             if box[2] > box[0] and box[3] > box[1]:
                 objects.append({"class": name, "confidence": score, "bbox": box})
         return objects

@@ -10,10 +10,13 @@
       <label class="drop" id="drop">
         <img id="local-preview" alt="Выбранная фотография" hidden>
         <span class="upload-mark" aria-hidden="true">↑</span><strong id="file-name">Выберите фото</strong>
-        <span class="hint">или перетащите его сюда</span>
+        <span class="hint">Перетащите фото сюда или вставьте из буфера (Ctrl+V / ⌘V)</span>
         <input type="file" name="photo" id="file" required accept="image/jpeg,image/png">
       </label>
-      <div class="actions"><span class="muted">JPEG, PNG · до 20 МБ</span><button>Распознать</button></div>
+      <div class="actions"><span class="muted">JPEG, PNG · до 20 МБ</span>
+        <button type="button" class="secondary" id="paste-photo" hidden>Вставить из буфера</button>
+        <button type="submit">Распознать</button>
+      </div>
       <output id="progress" aria-live="polite"></output>
     </form>
   </section>
@@ -21,7 +24,7 @@
     {% if demo %}<p class="notice">Демонстрационные веса COCO</p>
     <p>Яблоки, бананы и апельсины. Груши и нарезка появятся после подключения обученной модели.</p>
     {% else %}<p>Целые яблоки, бананы, груши и апельсины. Очищенные фрукты и отдельные кусочки учитываются отдельно.</p>{% endif %}
-    <hr><p class="muted">После распознавания можно сохранить кадр в историю этого браузера.</p>
+    <hr><p class="muted">Результат автоматически появится в истории этого браузера.</p>
   </aside>
 </div>
 {% endblock %}

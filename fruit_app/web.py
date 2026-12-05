@@ -108,11 +108,12 @@ def create_app(detector=None, database=None, *, demo=False, secure_cookie=False)
         scene_id = uuid4().hex
         filename = upload.filename.replace(chr(92), "/").rsplit("/", 1)[-1][:255]
         preview = preview_bytes(image)
+        detected_at = datetime.now(timezone.utc).isoformat()
         with db() as connection:
             connection.execute("DELETE FROM scenes WHERE saved_at IS NULL AND "
                                "created_at < strftime('%Y-%m-%dT%H:%M:%S','now','-1 day')")
-            connection.execute("INSERT INTO scenes VALUES (?,?,?,NULL,?,?,?)",
-                               (scene_id, g.owner, datetime.now(timezone.utc).isoformat(),
+            connection.execute("INSERT INTO scenes VALUES (?,?,?,?,?,?,?)",
+                               (scene_id, g.owner, detected_at, detected_at,
                                 filename, preview, json.dumps(result, ensure_ascii=False)))
         return redirect(url_for("scene", scene_id=scene_id), code=303)
 
