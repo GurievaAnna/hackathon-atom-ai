@@ -18,10 +18,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
-      - name: Install using the checkout
+      - name: Install the application
         run: |
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/deploy.sh" -o "$RUNNER_TEMP/deploy.sh"
+            installer="$RUNNER_TEMP/deploy.sh"
+          else
+            export PLODOMER_SOURCE="$PWD"
+            installer=deploy.sh
+          fi
           set +e
-          PLODOMER_SOURCE="$PWD" bash deploy.sh 2>&1 | tee "$RUNNER_TEMP/install.log"
+          bash "$installer" 2>&1 | tee "$RUNNER_TEMP/install.log"
           status=${PIPESTATUS[0]}
           if (( status != 0 )); then
             { grep -Ei 'error|failed|denied|not found|no such|unhealthy|traceback' "$RUNNER_TEMP/install.log" | tail -10; tail -20 "$RUNNER_TEMP/install.log"; } |
@@ -33,9 +40,18 @@ jobs:
         run: |
           curl -fsS -c /tmp/fruit-cookies -F photo=@docs/banana.jpg http://localhost:8000/detect -o /dev/null
           curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export > /tmp/fruit-history.json
-          python -c "import json; r, = json.load(open('/tmp/fruit-history.json')); assert r['model']['mode'] == 'fruit-8' and len(r['counts']) == 8 and r['saved_at'] and 'nutrition' in r"
+          python - <<'PY'
+          import json
+          scene, = json.load(open('/tmp/fruit-history.json'))
+          assert scene['model']['mode'] == 'fruit-8'
+          assert scene['model']['sha256'] == json.load(open('detector.json'))['sha256']
+          assert len(scene['counts']) == 8 and scene['counts']['banana'] >= 1
+          assert scene['saved_at'] and 'nutrition' in scene
+          PY
       - name: Replace weights and preserve the scene
         run: |
+          bash deploy.sh weights v0.1.0-mvp
+          curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
           bash deploy.sh weights "$PWD/weights/best.pt" "$PWD/detector.json"
           curl -fsS -b /tmp/fruit-cookies http://localhost:8000/export | cmp - /tmp/fruit-history.json
           printf 'bad weights' > /tmp/bad.pt

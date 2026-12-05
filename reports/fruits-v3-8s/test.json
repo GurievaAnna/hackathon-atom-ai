@@ -1,0 +1,182 @@
+{
+  "model": {
+    "weights": "best.pt",
+    "size": 512,
+    "confidence": 0.2,
+    "iou": 0.7,
+    "max_det": 300,
+    "device": "cpu",
+    "sha256": "8525cd32c2791a04a95222f8f5a3976ad64d7971ade702850dc9c4dcc187b517",
+    "duplicate_iou": 0.85,
+    "mode": "fruit-8",
+    "ultralytics": "8.4.0"
+  },
+  "speed": {
+    "hardware": "Intel64 Family 6 Model 122 Stepping 1, GenuineIntel",
+    "device": "cpu",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "torch": "2.15.0+cpu",
+    "threads": 3,
+    "batch": 1,
+    "photos": 177,
+    "mean_ms": 1089.3766028255075,
+    "median_ms": 967.9150000156369,
+    "scope": "Ориентированный RGB в памяти → объекты на CPU, после одного прогрева. Без чтения и сети."
+  },
+  "metrics": {
+    "photos": 177,
+    "confidence": 0.2,
+    "matching_iou": 0.5,
+    "mAP50": 0.7463541534968262,
+    "mAP50:95": 0.5781546082588706,
+    "macro_F1": 0.7243573156700571,
+    "count_MAE_per_class": 0.24293785310734464,
+    "count_MAE_total_per_photo": 0.8813559322033898,
+    "classes": {
+      "apple": {
+        "ground_truth": 58,
+        "tp": 46,
+        "fp": 8,
+        "fn": 12,
+        "precision": 0.8518518518518519,
+        "recall": 0.7931034482758621,
+        "f1": 0.8214285714285715,
+        "count_MAE": 0.1016949152542373
+      },
+      "banana": {
+        "ground_truth": 45,
+        "tp": 35,
+        "fp": 12,
+        "fn": 10,
+        "precision": 0.7446808510638298,
+        "recall": 0.7777777777777778,
+        "f1": 0.7608695652173912,
+        "count_MAE": 0.07909604519774012
+      },
+      "pear": {
+        "ground_truth": 249,
+        "tp": 201,
+        "fp": 11,
+        "fn": 48,
+        "precision": 0.9481132075471698,
+        "recall": 0.8072289156626506,
+        "f1": 0.8720173535791758,
+        "count_MAE": 0.2655367231638418
+      },
+      "orange": {
+        "ground_truth": 52,
+        "tp": 37,
+        "fp": 78,
+        "fn": 15,
+        "precision": 0.3217391304347826,
+        "recall": 0.7115384615384616,
+        "f1": 0.44311377245508976,
+        "count_MAE": 0.5254237288135594
+      }
+    },
+    "citrus_misidentifications": {
+      "tangerine -> orange": 72,
+      "lemon -> orange": 1
+    }
+  },
+  "all_eight": {
+    "photos": 177,
+    "confidence": 0.2,
+    "matching_iou": 0.5,
+    "mAP50": 0.6836446920270681,
+    "mAP50:95": 0.5275745765958287,
+    "macro_F1": 0.6714592597985574,
+    "count_MAE_per_class": 0.16242937853107345,
+    "count_MAE_total_per_photo": 1.1412429378531073,
+    "classes": {
+      "apple": {
+        "ground_truth": 58,
+        "tp": 46,
+        "fp": 8,
+        "fn": 12,
+        "precision": 0.8518518518518519,
+        "recall": 0.7931034482758621,
+        "f1": 0.8214285714285715,
+        "count_MAE": 0.1016949152542373
+      },
+      "banana": {
+        "ground_truth": 45,
+        "tp": 35,
+        "fp": 12,
+        "fn": 10,
+        "precision": 0.7446808510638298,
+        "recall": 0.7777777777777778,
+        "f1": 0.7608695652173912,
+        "count_MAE": 0.07909604519774012
+      },
+      "pear": {
+        "ground_truth": 249,
+        "tp": 201,
+        "fp": 11,
+        "fn": 48,
+        "precision": 0.9481132075471698,
+        "recall": 0.8072289156626506,
+        "f1": 0.8720173535791758,
+        "count_MAE": 0.2655367231638418
+      },
+      "orange": {
+        "ground_truth": 52,
+        "tp": 37,
+        "fp": 78,
+        "fn": 15,
+        "precision": 0.3217391304347826,
+        "recall": 0.7115384615384616,
+        "f1": 0.44311377245508976,
+        "count_MAE": 0.5254237288135594
+      },
+      "sliced orange": {
+        "ground_truth": 22,
+        "tp": 19,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8636363636363636,
+        "f1": 0.9268292682926829,
+        "count_MAE": 0.01694915254237288
+      },
+      "sliced banana": {
+        "ground_truth": 27,
+        "tp": 13,
+        "fp": 14,
+        "fn": 14,
+        "precision": 0.48148148148148145,
+        "recall": 0.48148148148148145,
+        "f1": 0.48148148148148145,
+        "count_MAE": 0.1016949152542373
+      },
+      "sliced apple": {
+        "ground_truth": 39,
+        "tp": 3,
+        "fp": 0,
+        "fn": 36,
+        "precision": 1.0,
+        "recall": 0.07692307692307693,
+        "f1": 0.14285714285714288,
+        "count_MAE": 0.2033898305084746
+      },
+      "sliced pear": {
+        "ground_truth": 7,
+        "tp": 6,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923,
+        "count_MAE": 0.005649717514124294
+      }
+    },
+    "citrus_misidentifications": {
+      "tangerine -> orange": 72,
+      "lemon -> orange": 1
+    }
+  },
+  "citrus_only": {
+    "photos": 42,
+    "photos_with_detections": 8
+  }
+}

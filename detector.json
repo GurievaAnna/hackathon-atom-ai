@@ -6,5 +6,5 @@
   "duplicate_iou": 0.85,
   "max_det": 300,
   "device": "cpu",
-  "sha256": "c5f53b4acba891ddc7134ad8f1884cbfd940601abcf7646bad2f5f796fad25df"
+  "sha256": "8525cd32c2791a04a95222f8f5a3976ad64d7971ade702850dc9c4dcc187b517"
 }

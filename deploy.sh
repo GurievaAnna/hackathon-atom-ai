@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo=GurievaAnna/hackathon-atom-ai
-release=v0.1.0-mvp
+release=v0.2.0-mvp
 name=plodomer
 port=${PLODOMER_PORT:-8000}
 state=${PLODOMER_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/plodomer}
