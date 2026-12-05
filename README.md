@@ -142,6 +142,9 @@ python -m fruit_app.tools audit datasets/fruits-v3-8 --out reports/audit-recheck
 
 ## 9. Участники и источники
 
-Команда собрала и разметила датасет, подготовила разбиение и фоновую съёмку, дообучила YOLO26s и реализовала сервер, интерфейс, историю, пакетный экспорт, проверки и развёртывание. Репозиторий проекта опубликован под учётной записью **GurievaAnna**.
+| Участник | Личный вклад |
+| --- | --- |
+| Пётр Крупинский | Собрал датасет, разметил фотографии, создал сайт и подготовил презентацию. |
+| Анна Гурьева | Дообучила модель YOLO26s, оформила сайт, протестировала приложение и код. |
 
 Для модели использованы COCO-веса Ultralytics. Группа внешних фотографий собрана из Roboflow, Google и Kaggle. Состав и массы порций взяты из USDA FoodData Central (SR Legacy), доли плода для кусочков — допущение проекта. Автор демонстрационной фотографии — Renee Comet, National Cancer Institute (public domain). [Исходные веса YOLO26s](https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s.pt) · [Источники фото](https://disk.yandex.ru/d/Ua3zyrSSZ9-blw) · [USDA](https://fdc.nal.usda.gov/download-datasets/) · [Демонстрационное фото](https://commons.wikimedia.org/wiki/File:Banana_(1).jpg)
