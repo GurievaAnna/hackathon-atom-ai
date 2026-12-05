@@ -1,0 +1,171 @@
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from fruit_app.dataset import annotations, audit
+from fruit_app.detection import CLASSES, OFFICIAL, ROOT, VISIBLE, Config, Detector, ModelError
+from fruit_app.metrics import evaluate
+from fruit_app.tools import run_folder
+from fruit_app.web import create_app
+
+
+def object_at(name, score=0.9, box=(0, 0, 10, 10)):
+    return {"class": name, "confidence": score, "bbox": list(box)}
+
+
+def photo(fmt="PNG", orientation=None):
+    buffer = io.BytesIO()
+    exif = Image.Exif()
+    if orientation:
+        exif[274] = orientation
+    Image.new("RGB", (30, 20), "orange").save(buffer, fmt, exif=exif)
+    buffer.seek(0)
+    return buffer
+
+
+class FixtureDetector:
+    demo = False
+    metadata = {"mode": "fixture"}
+    config = Config(ROOT / "unused.pt", 640, .25, .7, 300, "cpu")
+
+    def __init__(self):
+        self.objects = [object_at(name) for name in CLASSES]
+        self.calls = 0
+
+    def prepare(self):
+        pass
+
+    def predict(self, image, *, confidence=None):
+        self.calls += 1
+        return self.objects
+
+
+class AppTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = self.root / "scenes.sqlite3"
+        self.detector = FixtureDetector()
+        self.app = create_app(self.detector, self.db)
+        self.client = self.app.test_client()
+
+    def upload(self, stream=None):
+        response = self.client.post("/detect", data={"photo": (stream or photo(), "фрукты.png")})
+        self.assertEqual(response.status_code, 303)
+        return response.location
+
+    def test_save_reopen_export_and_isolation(self):
+        scene = self.upload(photo("JPEG", 6))
+        page = self.client.get(scene).get_data(as_text=True)
+        self.assertIn("sliced pear", page)
+        self.assertNotIn("tangerine", page)
+        self.assertNotIn("lemon", page)
+        self.assertEqual(self.client.get("/export").json, [])
+        self.assertEqual(self.client.get(scene + "/export").status_code, 404)
+        for _ in range(2):
+            self.assertEqual(self.client.post(scene + "/save").status_code, 303)
+        restarted = create_app(self.detector, self.db).test_client()
+        restarted.set_cookie("fruit_browser", self.client.get_cookie("fruit_browser").value)
+        record = restarted.get(scene + "/export").json
+        self.assertEqual((record["width"], record["height"]), (20, 30))
+        self.assertEqual(record["counts"], dict.fromkeys(VISIBLE, 1))
+        self.assertEqual(len(record["objects"]), 8)
+        self.assertEqual(restarted.get("/export").json, [record])
+        self.assertIn(record["filename"], restarted.get("/history").get_data(as_text=True))
+        self.assertEqual(Image.open(io.BytesIO(restarted.get(record["image_url"]).data)).size, (20, 30))
+        self.assertEqual(self.detector.calls, 1)
+        stranger = self.app.test_client()
+        for path in (scene, scene + "/photo", scene + "/export"):
+            self.assertEqual(stranger.get(path).status_code, 404)
+        self.assertEqual(stranger.post(scene + "/save").status_code, 404)
+        self.assertEqual(stranger.get("/export").json, [])
+
+    def test_only_internal_citrus_and_empty(self):
+        for objects in ([], [object_at(name) for name in CLASSES[8:]]):
+            self.detector.objects = objects
+            scene = self.upload()
+            self.client.post(scene + "/save")
+            record = self.client.get(scene + "/export").json
+            self.assertEqual(record["objects"], [])
+            self.assertEqual(record["counts"], dict.fromkeys(VISIBLE, 0))
+
+    def test_bad_image(self):
+        for stream in (io.BytesIO(b"corrupt"), photo("GIF")):
+            res = self.client.post("/detect", data={"photo": (stream, "fake.jpg")})
+            self.assertEqual(res.status_code, 400)
+        self.assertEqual(self.client.get("/").status_code, 200)
+
+    def test_batch_agrees_with_ui_for_official_classes(self):
+        images = self.root / "inputs"
+        images.mkdir()
+        (images / "scene.jpg").write_bytes(photo("JPEG", 6).read())
+        scene = self.upload(photo("JPEG", 6))
+        self.client.post(scene + "/save")
+        record = self.client.get(scene + "/export").json
+        batch = run_folder(self.detector, images)["images"][0]
+        self.assertEqual(batch["counts"], {name: record["counts"][name] for name in OFFICIAL})
+        self.assertEqual([o["class_id"] for o in batch["objects"]], [1, 2, 3, 4])
+        for obj, expected in zip(batch["objects"], record["objects"]):
+            self.assertEqual(expected, {k: v for k, v in obj.items() if k != "class_id"})
+
+    def test_audit_and_annotation_errors(self):
+        shutil.copyfile(ROOT / "data.example.yaml", self.root / "data.yaml")
+        for split in ("train", "val"):
+            images, labels = self.root / "images" / split, self.root / "labels" / split
+            images.mkdir(parents=True)
+            labels.mkdir(parents=True)
+            (images / "sample.png").write_bytes(photo().read())
+            (labels / "sample.txt").write_text("8 0.5 0.5 1 1\n", encoding="utf-8")
+        report = audit(self.root)
+        self.assertEqual(report["splits"]["val"]["background"], 1)
+        self.assertEqual(report["splits"]["val"]["objects"]["tangerine"], 1)
+        self.assertTrue(any("Дубликат" in message for message in report["issues"]))
+        labels.joinpath("sample.txt").write_text("12 0.5 0.5 1 1", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            annotations(labels / "sample.txt", 30, 20)
+        with self.assertRaises(ValueError):
+            annotations(labels / "missing.txt", 30, 20)
+
+    def test_missing_and_changed_weights(self):
+        base = {"weights": "best.pt", "size": 640, "confidence": .25, "max_det": 300,
+                "iou": .7, "device": "cpu", "sha256": "0"*64}
+        config = self.root / "detector.json"
+        config.write_text(json.dumps(base), encoding="utf-8")
+        model = Detector(Config.read(config))
+        with self.assertRaisesRegex(ModelError, "отсутствует"):
+            model.prepare()
+        (self.root / "best.pt").write_bytes(b"changed")
+        with self.assertRaisesRegex(ModelError, "сумма"):
+            model.prepare()
+
+
+class MetricTests(unittest.TestCase):
+    def test_duplicates_citrus_and_negative_frame(self):
+        frames = [([object_at("orange")], [object_at("orange"), object_at("orange", .8)]),
+                  ([object_at("lemon")], [object_at("orange", .7)]), ([], [])]
+        result = evaluate(frames, .75)
+        self.assertEqual(result["classes"]["orange"]["tp"], 1)
+        self.assertEqual(result["classes"]["orange"]["fp"], 1)
+        self.assertEqual(result["count_MAE_total_per_photo"], 1/3)
+        self.assertAlmostEqual(result["macro_F1"], (2/3)/4)
+        self.assertEqual(result["mAP50:95"], 1)
+        self.assertEqual(evaluate(frames, .5)["citrus_misidentifications"], {"lemon -> orange": 1})
+
+    def test_iou_sweep_and_ranked_false_positive(self):
+        frames = [([object_at("pear")], [object_at("pear", .8, (0, 0, 8, 10))]),
+                  ([], [object_at("pear", .95)])]
+        r = evaluate(frames, .9)
+        self.assertEqual(r["mAP50"], .5)
+        self.assertAlmostEqual(r["mAP50:95"], .35)
+        self.assertEqual(r["classes"]["pear"]["fn"], 1)
+        self.assertEqual(r["classes"]["pear"]["fp"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

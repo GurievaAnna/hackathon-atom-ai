@@ -1,0 +1,9 @@
+{
+  "weights": "weights/best.pt",
+  "size": 640,
+  "confidence": 0.15,
+  "iou": 0.7,
+  "max_det": 300,
+  "device": "cpu",
+  "sha256": "21384d6bb3e850c5283e306ea0dc20ccc03bc5f5627e9e5ecdfe67cb26ef7cb2"
+}

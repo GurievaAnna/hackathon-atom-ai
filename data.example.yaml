@@ -1,6 +1,17 @@
-# Сохраните как dataset/data.yaml и укажите классы в порядке их ID.
+# Скопируйте в dataset/data.yaml. Эти индексы используют обучение и приложение.
 train: images/train
 val: images/val
 
 names:
-  0: class_0
+  0: apple
+  1: banana
+  2: pear
+  3: orange
+  4: sliced orange
+  5: sliced banana
+  6: sliced apple
+  7: sliced pear
+  8: tangerine
+  9: sliced tangerine
+  10: lemon
+  11: sliced lemon

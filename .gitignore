@@ -5,4 +5,8 @@ __pycache__/
 /datasets/
 /runs/
 *.pt
+!/weights/best.pt
 *.cache
+/instance/
+/reports/*
+!/reports/fruits-v3/

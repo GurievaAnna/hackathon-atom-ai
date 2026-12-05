@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Распознавание фруктов</h1>
+<p class="lead">Загрузите фотографию, чтобы увидеть каждый найденный фрукт и их количество.</p>
+<div class="columns">
+  <section class="panel">
+    <h2>Фотография</h2>
+    {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('detect') }}" enctype="multipart/form-data" id="upload-form">
+      <label class="drop" id="drop">
+        <img id="local-preview" alt="Выбранная фотография" hidden>
+        <span class="upload-mark" aria-hidden="true">↑</span><strong id="file-name">Выберите фото</strong>
+        <span class="hint">или перетащите его сюда</span>
+        <input type="file" name="photo" id="file" required accept="image/jpeg,image/png">
+      </label>
+      <div class="actions"><span class="muted">JPEG, PNG · до 20 МБ</span><button>Распознать</button></div>
+      <output id="progress" aria-live="polite"></output>
+    </form>
+  </section>
+  <aside class="panel side"><h2>Что найдёт модель</h2>
+    {% if demo %}<p class="notice">Демонстрационные веса COCO</p>
+    <p>Яблоки, бананы и апельсины. Груши и нарезка появятся после подключения обученной модели.</p>
+    {% else %}<p>Целые яблоки, бананы, груши и апельсины. Очищенные фрукты и отдельные кусочки учитываются отдельно.</p>{% endif %}
+    <hr><p class="muted">После распознавания можно сохранить кадр в историю этого браузера.</p>
+  </aside>
+</div>
+{% endblock %}

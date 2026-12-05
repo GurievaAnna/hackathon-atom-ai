@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}История{% endblock %}
+{% block content %}
+<h1>История</h1>
+<p class="lead">Сцены, сохранённые в этом браузере.</p>
+<section class="panel">
+  <div class="heading"><h2>Сохранённые сцены</h2>{% if records %}<a class="button" href="{{ url_for('export') }}">Скачать всё в JSON</a>{% endif %}</div>
+  {% if records %}<ul class="records">{% for row in records %}
+    <li><a href="{{ url_for('scene', scene_id=row.id) }}">{{ row.filename }}</a>
+        <time datetime="{{ row.saved_at }}">{{ row.saved_at[:16]|replace('T',' ') }} UTC</time></li>
+  {% endfor %}</ul>
+  {% else %}<p>Пока пусто. Откройте результат распознавания и нажмите «Сохранить сцену».</p>
+  <a href="{{ url_for('index') }}">Выбрать фотографию</a>{% endif %}
+</section>
+{% endblock %}

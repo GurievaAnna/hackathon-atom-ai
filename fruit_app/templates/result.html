@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Результат{% endblock %}
+{% block content %}
+<p class="back"><a href="{{ url_for('index') }}">Загрузить другое фото</a></p>
+<h1>Результат распознавания</h1>
+<p class="lead filename">{{ scene.filename }} · {{ scene.width }} × {{ scene.height }} px
+  {% if scene.model.mode == 'demo-coco' %} · Демо COCO{% endif %}</p>
+<div class="columns">
+  <section class="panel viewer"><h2>Объекты на фото</h2>
+    <div class="photo-frame"><div class="overlay">
+      <img class="photo" src="{{ scene.image_url }}" alt="Обработанная фотография">
+      {% for obj in scene.objects %}
+        {% set x1,y1,x2,y2 = obj.bbox %}
+        <div aria-hidden="true" class="box color-{{ loop.index0 % 2 }}"
+          style="left:{{ 100*x1/scene.width }}%;top:{{ 100*y1/scene.height }}%;width:{{ 100*(x2-x1)/scene.width }}%;height:{{ 100*(y2-y1)/scene.height }}%">
+          <span class="tag {% if x1+x2 > scene.width %}right{% endif %}">{{ obj['class'] }} {{ (100*obj.confidence)|round|int }}%</span>
+        </div>
+      {% endfor %}
+    </div></div>
+    {% if not scene.objects %}<p>На снимке не найдено фруктов для показа.</p>{% endif %}
+    {% if scene.objects %}
+    <details><summary>Список объектов и уверенность</summary>
+      <ul>{% for obj in scene.objects %}<li>{{ russian[obj['class']] }} · {{ (100*obj.confidence)|round(1) }}%</li>{% endfor %}</ul>
+    </details>{% endif %}
+  </section>
+  <aside class="panel side"><h2>Количество</h2>
+    <dl>{% for name, count in scene.counts.items() %}<div><dt>{{ russian[name] }}{% if name.startswith('sliced ') %} <small>куски</small>{% endif %}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
+    {% if scene.saved_at %}
+      <p class="muted">Сохранено <time datetime="{{ scene.saved_at }}">{{ scene.saved_at[:16]|replace('T',' ') }} UTC</time></p>
+      <a class="button" href="{{ url_for('export', scene_id=scene.id) }}">Скачать JSON</a>
+    {% else %}
+      <form method="post" action="{{ url_for('save', scene_id=scene.id) }}"><button>Сохранить сцену</button></form>
+    {% endif %}
+    {% if foods %}
+    <details class="portion"><summary>Калорийность порции</summary>
+      <label>Фрукт <select id="food">{% for name,fdc,kcal,p,f,c in foods %}
+        <option value="{{ fdc }}" data-values="{{ kcal }},{{ p }},{{ f }},{{ c }}">{{ name }}</option>
+      {% endfor %}</select></label>
+      <label>Масса съедобной части, г <input id="grams" type="number" step="any" min="0" inputmode="decimal"></label>
+      <output id="portion-result" aria-live="polite"></output>
+      <p class="muted" id="basis"></p>
+      <a id="food-source" href="https://fdc.nal.usda.gov/food-details/{{ foods[0][1] }}/nutrients">USDA FoodData Central · SR Legacy</a>
+    </details>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
