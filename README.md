@@ -97,11 +97,18 @@ python scripts/train_fruits_small.py datasets/fruits-v3-8/data.yaml --project ru
 | Груша | 249 | 95,24% | 80,32% | 87,15% |
 | Апельсин | 52 | 32,46% | 71,15% | 44,58% |
 
-**Набор организаторов.** В переданных материалах отдельный официальный набор и его эталон отсутствуют. Таблица предназначена для результата независимой проверки.
+**Набор организаторов.** По указанию в метаданных `to_test.rar` качество оценено на 287 оригинальных фотографиях с 492 размеченными фруктами. Использованы веса и настройки тега `v0.3.2-submission` с порогом уверенности 0,20. [Отчёт по оригиналам](reports/organizer-v0.3.2-submission/metrics-original-287.json) · [Отчёт по всему архиву с 80 аугментированными копиями](reports/organizer-v0.3.2-submission/metrics-all-367.json) · [Предсказания для 367 фото](reports/organizer-v0.3.2-submission/predictions-367.json)
 
-| Данные | mAP50 | mAP50:95 | Precision / Recall / F1 по классам | Macro F1 | MAE |
-| --- | --- | --- | --- | --- | --- |
-| Набор организаторов | — | — | — | — | — |
+| Фото | mAP50 | mAP50:95 | Macro F1 | MAE, фруктов/фото |
+| ---: | ---: | ---: | ---: | ---: |
+| 287 | 62,65% | 45,62% | 61,41% | 0,606 |
+
+| Класс на оригиналах | Экземпляры | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Яблоко | 132 | 85,90% | 50,76% | 63,81% |
+| Банан | 123 | 77,60% | 78,86% | 78,23% |
+| Груша | 135 | 51,44% | 79,26% | 62,39% |
+| Апельсин | 102 | 93,10% | 26,47% | 41,22% |
 
 Для повторения проверки собственной съёмки скопируйте только имена из опубликованного списка в новую папку. Ниже команды для PowerShell из корня проекта.
 
@@ -116,11 +123,12 @@ python -m fruit_app.tools evaluate datasets/own-test/images datasets/own-test/la
 python -m fruit_app.tools evaluate datasets/fruits-v3-8/images/test datasets/fruits-v3-8/reference-labels/test --reference-citrus --out reports/test-recheck.json
 ```
 
-Для организаторов первая команда выгружает автоматические предсказания (имена файлов, координаты, уверенность, счётчики и зачётные ID 1–4). Вторую запускают после получения эталона YOLO с индексами 0–3 в порядке яблоко, банан, груша, апельсин. Для подтверждённого пустого кадра нужен пустой файл меток. Обе команды читают зафиксированный `detector.json`.
+Для повторения прогона организаторов распакуйте `to_test.rar`. Из `to_test/annotations.json` перенесите рамки COCO в `to_test/labels/<имя фото>.txt` в формате YOLO. Для рамки `[x, y, w, h]` на фото ширины `W` и высоты `H` строка содержит `category_id-1 (x+w/2)/W (y+h/2)/H w/W h/H`. Индексы 0–3 соответствуют яблоку, банану, груше и апельсину. Скопируйте фото без поля `parent_image_id` в `original/images`, а соответствующие метки — в `original/labels`. Из корня версии `v0.3.2-submission` выполните команды:
 
 ```bash
-python -m fruit_app.tools batch organizer/images --out reports/organizer-predictions.json
-python -m fruit_app.tools evaluate organizer/images organizer/labels --out reports/organizer-metrics.json
+python -m fruit_app.tools evaluate original/images original/labels --out reports/recheck-original.json
+python -m fruit_app.tools batch to_test/images --out reports/recheck-predictions.json
+python -m fruit_app.tools evaluate to_test/images to_test/labels --out reports/recheck-all.json
 ```
 
 ## 7. Тесты и проверки
